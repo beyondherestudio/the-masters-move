@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Master's Move · กระดานฝึก</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102f2c;color:#fff5dc;text-align:center;font:16px system-ui,sans-serif}
+main{width:min(94vw,65vh,620px);margin:3vh auto}
+header,footer{font:11px Georgia;letter-spacing:3px;color:#eac68e}
+h1{font:normal clamp(27px,5vh,46px) Georgia;margin:9px 0}
+section,nav{display:flex;align-items:center;justify-content:space-between;margin:14px 0;gap:6px}
+svg{display:block;width:100%;background:repeating-linear-gradient(91deg,#96521208 0 1px,transparent 2px 6px),linear-gradient(105deg,#d99c53,#f8d490 42%,#e4ac65 78%,#f1c884);border-radius:6px;box-shadow:0 5px #99602f,0 12px 24px #001b1999;touch-action:manipulation}
+.hit{cursor:pointer;fill:transparent}
+.hit:focus-visible,.hit:hover{fill:#fff5;outline:none}
+button{background:#20443f;color:inherit;border:1px solid #749089;border-radius:8px;font:inherit;min-height:44px;flex:1;cursor:pointer}
+button:disabled{opacity:.46}
+nav{margin:23px 0 13px}
+small{color:#ccdad4}
+footer{margin-top:18px;letter-spacing:1px}
+</style>
+<main>
+<header>✦　BEYOND HERE STUDIO　✦</header>
+<h1>The Master’s Move</h1>
+<section><span>กระดาน 9 เส้น</span><output id="turn"></output></section>
+<svg viewBox="0 0 500 500" aria-label="กระดานฝึกวางหมาก">
+<defs>
+<radialGradient id="black" cx=".34" cy=".23" r=".8"><stop stop-color="#595c5d"/><stop offset=".62" stop-color="#19191a"/><stop offset="1" stop-color="#070805"/></radialGradient>
+<radialGradient id="white" cx=".34" cy=".23" r=".8"><stop stop-color="white"/><stop offset=".7" stop-color="#fffdf4"/><stop offset="1" stop-color="#c6c4ba"/></radialGradient>
+</defs>
+<g id="grid"></g><g id="stones" pointer-events="none"></g><g id="targets"></g>
+</svg>
+<nav><button id="undo">ย้อนตา</button><button id="redo">เดินซ้ำ</button><button id="clearBoard">เริ่มใหม่</button></nav>
+<small>ทดลองวางหมากสลับสี · ยังไม่มีระบบจับกิน</small>
+<footer>Every move begins with a lesson.　·　v0.0.1</footer>
+</main>
+<script>
+const size = 9, step = 400/(size-1);
+const coord = i => 50+i*step;
+const byId = id => document.getElementById(id);
+const letters = 'ABCDEFGHJKLMNOPQRST';
+let moves = [], cursor = 0;
+function drawBoard(){
+  let grid='', targets='';
+  for(let i=0;i<size;i++){
+    const x=coord(i);
+    grid += `<path d="M50 ${x}H450 M${x} 50V450" stroke="#563211" stroke-width="1.4"/>
+    <g font-size="16" text-anchor="middle" fill="#57361b"><text x="${x}" y="27">${letters[i]}</text><text x="20" y="${x+5}">${size-i}</text></g>`;
+    for(let j=0;j<size;j++){
+      const y=coord(j), name=letters[i]+(size-j);
+      if(([2,6].includes(i)&&[2,6].includes(j))||(i===4&&j===4))
+        grid+=`<circle cx="${x}" cy="${y}" r="4" fill="#46260e"/>`;
+      targets+=`<rect class="hit" tabindex="0" role="button" aria-label="${name}" x="${x-step/2}" y="${y-step/2}" width="${step}" height="${step}" data-point="${i+j*size}"/>`;
+    }
+  }
+  byId('grid').innerHTML=grid;
+  byId('targets').innerHTML=targets;
+}
+function render(){
+  byId('stones').innerHTML=moves.slice(0,cursor).map((point,k)=>{
+    const x=coord(point%size), y=coord(Math.floor(point/size));
+    const color=k%2?'white':'black';
+    return `<g transform="translate(${x} ${y})"><circle cy="2" r="23" fill="#3215"/><circle r="23" fill="url(#${color})"/>${k===cursor-1?'<circle r="9" stroke="#dc633d" stroke-width="4" fill="none"/>':''}</g>`;
+  }).join('');
+  byId('turn').textContent=cursor===size*size?'เต็มกระดาน':`ตาที่ ${cursor+1} · ${cursor%2?'ขาว':'ดำ'}`;
+  byId('undo').disabled=byId('clearBoard').disabled=!cursor;
+  byId('redo').disabled=cursor===moves.length;
+}
+function play(event){
+  const point=Number(event.target.dataset.point);
+  if(!Number.isInteger(point)||moves.slice(0,cursor).includes(point)) return;
+  moves.length=cursor;
+  moves.push(point);
+  cursor++;
+  render();
+}
+drawBoard();
+byId('targets').onclick=play;
+byId('targets').onkeydown=e=>{
+  if(['Enter',' '].includes(e.key)){e.preventDefault();play(e)}
+};
+byId('undo').onclick=()=>{cursor--;render()};
+byId('redo').onclick=()=>{cursor++;render()};
+byId('clearBoard').onclick=()=>{
+  if(confirm('ล้างหมากทั้งหมดแล้วเริ่มใหม่ไหม?')){moves=[];cursor=0;render()}
+};
+render();
+</script>
+</html>
