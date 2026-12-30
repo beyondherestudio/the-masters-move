@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="th">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Master's Move · กระดานฝึก</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#102f2c;color:#fff5dc;text-align:center;font:16px system-ui,sans-serif}
+main{width:min(94vw,65vh,620px);margin:3vh auto}
+header,footer{font:11px Georgia;letter-spacing:3px;color:#eac68e}
+h1{font:normal clamp(27px,5vh,46px) Georgia;margin:9px 0}
+section,nav{display:flex;align-items:center;justify-content:space-between;margin:14px 0;gap:6px}
+svg{display:block;width:100%;background:repeating-linear-gradient(91deg,#96521208 0 1px,transparent 2px 6px),linear-gradient(105deg,#d99c53,#f8d490 42%,#e4ac65 78%,#f1c884);border-radius:6px;box-shadow:0 5px #99602f,0 12px 24px #001b1999;touch-action:manipulation}
+.hit{cursor:pointer;fill:transparent}
+.hit:focus-visible,.hit:hover{fill:#fff5;outline:none}
+button{background:#20443f;color:inherit;border:1px solid #749089;border-radius:8px;font:inherit;min-height:44px;flex:1;cursor:pointer}
+button:disabled{opacity:.46}
+nav{margin:21px 0 12px;display:grid;grid-template-columns:repeat(5,1fr)}
+#pass{background:#efcc92;color:#153530;border-color:#efcc92}
+#resign{color:#ffcdc1;border-color:#ba867a}
+#notice{color:#efcc92;margin-top:4px}
+@media(max-width:520px){
+  nav{grid-template-columns:repeat(6,1fr)}
+  nav button{grid-column:span 2}
+  #pass,#resign{grid-column:span 3}
+}
+small{color:#ccdad4}
+footer{margin-top:18px;letter-spacing:1px}
+
+[hidden]{display:none!important}
+.settings{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;font-size:14px;color:#eac68e}
+select,input{font:inherit;color:#fff5dc;background:#20443f;border:1px solid #749089;border-radius:6px;padding:6px}
+input{width:66px}
+#summary{background:#193d38;padding:12px;margin-top:16px;border-radius:12px}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+th,td{padding:5px 0;border-bottom:1px solid #43615a;font-size:14px}
+#result,td:last-child{color:#ffdc98;font-weight:bold}
+#review div{display:flex;gap:8px;margin-top:10px}
+#finish{background:#efcc92;color:#153530}
+#review small{display:block;margin:8px 0}
+#tools{margin:0 0 12px}
+#tools button{padding:4px 8px}
+#tools [aria-pressed="true"]{background:#efcc92;color:#153530;border-color:#efcc92}
+#sekiHint{display:block;color:#a8eafa;margin-top:6px}
+
+#setup{background:#183e39;border-radius:10px;margin:12px 0;padding:12px}
+#setup small{display:block;margin:8px 0}
+#start{width:100%;background:#efcc92;color:#153530}
+#clocks{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+#clocks div{border:1px solid #587670;border-radius:10px;padding:7px 2px;background:#153530}
+#clocks b{font:600 clamp(20px,4vw,28px) monospace}
+#clocks small{display:block;font-size:12px}
+#clocks .running{border-color:#ffd296;background:#274b3f;color:#ffdc98}
+#clocks .urgent{border-color:#ff9484;color:#ffac9a}
+html:lang(ko){word-break:keep-all}
+.lang{margin:0 0 10px}
+.settings{gap:6px 12px}
+#turn{text-align:right}
+button,th,td,#clocks div{min-width:0;overflow-wrap:anywhere}
+@media(max-width:420px){th,td{font-size:12px}nav button{font-size:14px}}
+
+#jump{margin:14px auto 8px;padding:10px;border-radius:10px;background:#193d38}
+#jump .line{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+#jump button{flex:0 1 auto;min-width:60px;padding:6px 12px}
+#jump input{font-size:16px;min-height:44px;width:72px;text-align:center}
+#jump button[type=submit]{background:#efcc92;color:#153530}
+#jump label{color:#efcc92}
+#jumpError{color:#ffb6ac}
+#jumpHint{display:block;margin-top:5px}
+#turn{font-variant-numeric:tabular-nums}
+</style>
+<main>
+<header><span data-t="preview"></span> · ✦　BEYOND HERE STUDIO　✦</header>
+<h1>The Master’s Move</h1>
+<div class="settings lang"><label><span data-t="language">ภาษา</span>
+<select id="language">
+<option value="th" lang="th">ไทย</option>
+<option value="ja" lang="ja">日本語</option>
+<option value="zh-Hans" lang="zh-Hans">简体中文</option>
+<option value="ko" lang="ko">한국어</option>
+<option value="en" lang="en">English</option>
+</select></label></div>
+<div class="settings">
+<label><span data-t="rules">นับแบบ</span> <select id="rule"><option value="jp" data-t="jp">ญี่ปุ่น</option><option value="cn" data-t="cn">จีน</option></select></label>
+<label><span data-t="komi">โคมิ</span> <input id="komi" type="number" step="0.5" value="5.5" required> <span data-t="pts">แต้ม</span></label>
+<label><span data-t="time">เวลา</span> <select id="mode">
+<option value="none" data-t="none">ไม่จำกัด</option>
+<option value="absolute" data-t="absolute">เวลารวม (Absolute)</option>
+<option value="jp" data-t="jtime">Japanese Byō-yomi</option>
+<option value="ca" data-t="ctime">Canadian Byō-yomi</option>
+<option value="fischer" data-t="fischer">Fischer</option>
+</select></label>
+</div>
+<form id="setup" hidden>
+<div class="settings">
+<label><span data-t="minutes">เวลาหลัก (นาที)</span> <input id="minutes" type="number" min="0" max="1440" value="5" required></label>
+<label id="periodLabel"><span data-t="period">ช่วงละ (วินาที)</span> <input id="period" type="number" min="1" max="86400" value="30" required></label>
+<label id="quotaLabel"><span id="unit"></span> <input id="quota" type="number" min="1" max="1000" value="5" required></label>
+<label id="incLabel"><span data-t="increment">เพิ่มต่อตา (วินาที)</span> <input id="increment" type="number" min="1" max="3600" value="5" required></label>
+</div>
+<small data-t="timedHint">เริ่มที่ดำ · จับเวลาทั้งสองฝ่าย · ระหว่างแข่งย้อนตาไม่ได้</small>
+<button id="start" type="submit" data-t="start">เริ่มจับเวลา</button>
+</form>
+<div id="clocks" hidden>
+<div id="clock0">● <span data-t="black">ดำ</span> <b id="time0"></b><small id="phase0"></small></div>
+<div id="clock1">○ <span data-t="white">ขาว</span> <b id="time1"></b><small id="phase1"></small></div>
+</div>
+<section><span data-t="board">กระดาน 9 เส้น</span><output id="turn"></output></section>
+<div id="tools" hidden>
+<div style="display:flex;gap:8px"><button id="deadMode" data-t="dead">× หมากตาย</button><button id="sekiMode" data-t="seki">○ เซกิ (Seki)</button></div>
+<small id="sekiHint"></small>
+</div>
+<svg viewBox="0 0 500 500" data-label="boardLabel" aria-label="กระดานฝึกวางหมาก">
+<defs>
+<radialGradient id="black" cx=".34" cy=".23" r=".8"><stop stop-color="#595c5d"/><stop offset=".62" stop-color="#19191a"/><stop offset="1" stop-color="#070805"/></radialGradient>
+<radialGradient id="white" cx=".34" cy=".23" r=".8"><stop stop-color="white"/><stop offset=".7" stop-color="#fffdf4"/><stop offset="1" stop-color="#c6c4ba"/></radialGradient>
+</defs>
+<g id="grid"></g><g id="stones" pointer-events="none"></g><g id="marks" pointer-events="none"></g><g id="targets"></g>
+</svg>
+<div id="summary" hidden>
+<output id="result"></output>
+<table><thead><tr><th data-t="side">ฝ่าย</th><th data-t="territory">พื้นที่</th><th id="method"></th><th><span data-t="komi">โคมิ</span></th><th data-t="total">รวม</th></tr></thead><tbody id="rows"></tbody></table>
+<small id="breakdown"></small>
+<div id="review">
+<small data-t="neutralHint">แตะพื้นที่เพื่อเว้นเป็นจุดกลาง แตะซ้ำเพื่อยกเลิก</small>
+<small data-t="remark">เมื่อแก้หมากตาย ให้เลือกจุดกลางใหม่</small>
+<div><button id="resume" data-t="resume">เล่นต่อ</button><button id="finish" data-t="finish">ยืนยันผล</button></div>
+</div></div>
+<nav data-label="controls" aria-label="ควบคุมเกม"><button id="pass" data-t="pass">ผ่าน</button><button id="resign" data-t="resign">ยอมแพ้</button><button id="undo" data-t="undo">ย้อนตา</button><button id="redo" data-t="redo">เดินซ้ำ</button><button id="clearBoard" data-t="reset">เริ่มใหม่</button></nav>
+<form id="jump" novalidate>
+  <div class="line">
+    <label for="moveNumber" data-t="goMove"></label>
+    <input id="moveNumber" type="text" inputmode="numeric" autocomplete="off" aria-describedby="jumpHint jumpError">
+    <button id="jumpOK" type="submit" data-t="ok"></button>
+    <button id="latest" type="button" data-t="latest"></button>
+  </div>
+  <small id="jumpHint"></small>
+  <div id="jumpError" role="alert"></div>
+</form>
+<small id="captures"></small><div role="status" id="notice"></div>
+<footer>Every move begins with a lesson.　·　v0.0.6-dev.1</footer>
+</main>
+<script src="clock.js?v=0.0.4"></script>
+<script src="locales.js?v=0.0.6-dev.1"></script>
+<script>
+const size = 9, step = 400/(size-1);
+const coord = i => 50+i*step;
+const byId = id => document.getElementById(id);
+const language=byId('language');
+let locale='th', warning='';
+try {
+  const saved=localStorage.getItem('tmm.dev.language');
+  if(Object.hasOwn(messages,saved)) locale=saved;
+} catch {} // Storage is optional in private browsing.
+// A shared link overrides the saved preference for this visit only.
+if(typeof location!=='undefined'){
+  const requested=new URLSearchParams(location.search).get('lang');
+  const code=requested==='zh'?'zh-Hans':requested;
+  if(Object.hasOwn(messages,code)) locale=code;
+}
+function t(key,...args){
+  return messages[locale][key].replace(/\{(\d+)\}/g,(_,i)=>args[i]);
+}
+function translate(){
+  language.value=locale;
+  document.documentElement.lang=locale;
+  document.title="The Master's Move · "+t('practice');
+  for(const node of document.querySelectorAll('[data-t]')) node.textContent=t(node.dataset.t);
+  for(const node of document.querySelectorAll('[data-label]')) node.setAttribute('aria-label',t(node.dataset.label));
+  byId('unit').textContent=t(mode.value==='ca'?'perBlock':'periods');
+  render(true);
+}
+language.onchange=()=>{
+  locale=language.value;
+  try {
+    const url=new URL(location.href);
+    if(url.searchParams.has('lang')){
+      url.searchParams.set('lang',locale==='zh-Hans'?'zh':locale);
+      history.replaceState(history.state,'',url);
+    }
+  } catch {} // Local file previews may restrict history changes.
+  try { localStorage.setItem('tmm.dev.language',locale); } catch {}
+  translate();
+};
+const letters = 'ABCDEFGHJKLMNOPQRST';
+function neighbors(p){
+  const result=[];
+  if(p%size>0) result.push(p-1);
+  if(p%size<size-1) result.push(p+1);
+  if(p>=size) result.push(p-size);
+  if(p<size*(size-1)) result.push(p+size);
+  return result;
+}
+
+function groupAt(board,start){
+  const stones=new Set([start]), liberties=new Set();
+  for(const p of stones){
+    for(const q of neighbors(p)){
+      if(!board[q]) liberties.add(q);
+      else if(board[q]===board[start]) stones.add(q);
+    }
+  }
+  return {stones,liberties};
+}
+
+function emptyPosition(){
+  return {board:Array(size*size).fill(0),captures:[0,0,0],last:null};
+}
+
+// Resolve enemy captures before checking the new group's liberties.
+function move(current,previous,point,color){
+  if(current.board[point]) return {error:'occupied'};
+  const board=current.board.slice(), captures=current.captures.slice();
+  board[point]=color;
+  for(const q of neighbors(point)){
+    if(board[q]!==3-color) continue;
+    const group=groupAt(board,q);
+    if(group.liberties.size===0){
+      for(const p of group.stones) board[p]=0;
+      captures[color]+=group.stones.size;
+    }
+  }
+  if(!groupAt(board,point).liberties.size)
+    return {error:'suicide'};
+  if(previous && board.every((v,i)=>v===previous.board[i]))
+    return {error:'ko'};
+  return {board,captures,last:point};
+}
+let positions=[emptyPosition()], cursor=0;
+
+// Count on a copy so that review and undo preserve the original position.
+function score(position,rule,komi){
+  const {dead,neutral,captures,seki}=position;
+  const board=position.board.slice(), live=[0,0,0], removed=[0,0,0];
+  for(const p of dead){
+    removed[board[p]]++;
+    board[p]=0;
+  }
+  const area=[0,0,0], owner=Array(board.length).fill(0), regions=[];
+  for(const [p,color] of board.entries()){
+    if(color){ live[color]++; continue; }
+    if(regions[p]) continue;
+    const region=new Set([p]), borders=new Set();
+    let touchesSeki=false;
+    for(const q of region){
+      for(const n of neighbors(q)){
+        if(board[n]){
+          borders.add(board[n]);
+          if(rule==='jp' && seki.has(n)) touchesSeki=true;
+        }
+        else region.add(n);
+      }
+    }
+    const side=!touchesSeki && borders.size===1 && !neutral.has(p) ? [...borders][0] : 0;
+    area[side]+=region.size;
+    for(const n of region){regions[n]=region;owner[n]=side;}
+  }
+  const prisoners=[0,captures[1]+removed[2],captures[2]+removed[1]];
+  const extra=rule==='jp'?prisoners:live;
+  const totals=[0,area[1]+extra[1],area[2]+extra[2]+komi];
+  const diff=totals[1]-totals[2];
+  const result=diff===0?t('draw'):t('win',side(diff>0?0:1),Math.abs(diff));
+  return {area,owner,regions,extra,totals,removed,result};
+}
+function mark(position,p){
+  const {board,dead,neutral,seki}=position;
+  if(board[p]){
+    const target=position.sekiMode ? seki : dead;
+    const restore=target.has(p);
+    const boundaryChanged=target===dead || dead.has(p);
+    for(const q of groupAt(board,p).stones){
+      dead.delete(q);
+      seki.delete(q);
+      if(!restore) target.add(q);
+    }
+    if(boundaryChanged) neutral.clear();
+  }else{
+    const region=score(position,rule,komi).regions[p];
+    const restore=neutral.has(p);
+    for(const q of region){
+      if(restore) neutral.delete(q); else neutral.add(q);
+    }
+  }
+  render();
+}
+let rule='jp', komi=5.5;
+function settingsValid(){
+  if(cursor) return true;
+  const input=byId('komi');
+  if(input.value!==undefined){
+    if(!input.reportValidity()) return false;
+    komi=Number(input.value);
+  }
+  return true;
+}
+function drawScore(position){
+  const {dead,final}=position;
+  byId('summary').hidden=!dead;
+  byId('review').hidden=!dead || !!final;
+  byId('marks').innerHTML='';
+  byId('tools').hidden=!dead || !!final;
+  if(!dead) return;
+  const mode=!!position.sekiMode;
+  byId('sekiMode').hidden=rule!=='jp';
+  byId('sekiMode').ariaPressed=String(mode);
+  byId('deadMode').ariaPressed=String(!mode);
+  byId('sekiHint').textContent=mode
+    ? t('sekiHint')
+    : t('deadHint');
+  const {area,owner,extra,totals,removed,result}=score(position,rule,komi);
+  byId('marks').innerHTML=owner.map((color,p)=>{
+    const x=coord(p%size),y=coord(Math.floor(p/size));
+    if(position.seki.has(p)) return `<circle cx="${x}" cy="${y}" r="12" stroke="#064863" stroke-width="7" fill="none"/><circle class="seki" cx="${x}" cy="${y}" r="12" stroke="#6ce8ff" stroke-width="4" fill="none"/>`;
+    if(dead.has(p)) return `<path d="M${x-11} ${y-11}l22 22m0 -22l-22 22" stroke="#e94929" stroke-width="5"/>`;
+    if(!color) return '';
+    return `<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="${color===1?'#111':'#fff'}" stroke="#58361a"/>`;
+  }).join('');
+  byId('method').textContent=rule==='jp'?t('prisoners'):t('live');
+  byId('rows').innerHTML=[1,2].map(c=>
+    `<tr><th>${side(c-1)}</th><td>${area[c]}</td><td>${extra[c]}</td><td>${c===2?komi:0}</td><td>${totals[c]}</td></tr>`
+  ).join('');
+  byId('breakdown').textContent=t('breakdown',area[0],removed[1],removed[2]);
+  if(position.seki.size) byId('breakdown').textContent+=' · '+t('sekiCount',position.seki.size);
+  byId('result').textContent=t(final?'final':'estimate')+' · '+result;
+}
+
+function drawBoard(){
+  let grid='', targets='';
+  for(let i=0;i<size;i++){
+    const x=coord(i);
+    grid += `<path d="M50 ${x}H450 M${x} 50V450" stroke="#563211" stroke-width="1.4"/>
+    <g font-size="16" text-anchor="middle" fill="#57361b"><text x="${x}" y="27">${letters[i]}</text><text x="20" y="${x+5}">${i+1}</text></g>`;
+    for(let j=0;j<size;j++){
+      const y=coord(j), name=letters[i]+(j+1);
+      if(([2,6].includes(i)&&[2,6].includes(j))||(i===4&&j===4))
+        grid+=`<circle cx="${x}" cy="${y}" r="4" fill="#46260e"/>`;
+      targets+=`<rect class="hit" tabindex="0" role="button" aria-label="${name}" x="${x-step/2}" y="${y-step/2}" width="${step}" height="${step}" data-point="${i+j*size}"/>`;
+    }
+  }
+  byId('grid').innerHTML=grid;
+  byId('targets').innerHTML=targets;
+}
+let clock=null, timer=null;
+const mode=byId('mode');
+const timed=()=>mode.value && mode.value!=='none';
+function configure(){
+  const ca=mode.value==='ca', overtime=ca || mode.value==='jp';
+  byId('setup').hidden=!timed();
+  byId('minutes').min=overtime?'0':'1';
+  if(!overtime && Number(byId('minutes').value)===0) byId('minutes').value='5';
+  byId('periodLabel').hidden=byId('period').disabled=!overtime;
+  byId('quotaLabel').hidden=byId('quota').disabled=!overtime;
+  byId('incLabel').hidden=byId('increment').disabled=mode.value!=='fischer';
+  byId('unit').textContent=ca?t('perBlock'):t('periods');
+  byId('period').value=ca?'300':'30';
+  byId('quota').value=ca?'25':'5';
+  positions.length=1;
+  render();
+}
+function showClocks(){
+  byId('clocks').hidden=!clock;
+  if(!clock) return;
+  const c=clock.config;
+  clock.players.forEach((player,i)=>{
+    const overtime=!player.main && (c.mode==='jp'||c.mode==='ca');
+    const ms=overtime?player.remaining:player.main;
+    const seconds=Math.ceil(ms/1000);
+    const face=byId('clock'+i);
+    const active=clock.active===i && !clock.paused && clock.expired===null;
+    face.className=active?(seconds<=10?'running urgent':'running'):'';
+    byId('time'+i).textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    let phase=c.mode==='fischer'?t('bonus',c.increment/1000):t('totalTime');
+    if(c.mode==='jp'||c.mode==='ca'){
+      const units=t(c.mode==='jp'?'periodUnits':'moveUnits',player.left);
+      phase=overtime?t('remaining',units):t('mainTime',units,c.period/1000);
+    }
+    byId('phase'+i).textContent=clock.expired===i?t('expired'):phase;
+  });
+}
+function stopTimer(){
+  if(timer!==null) clearInterval(timer);
+  timer=null;
+}
+function refreshClock(){
+  if(!clock) return true;
+  if(clock.tick(performance.now())){
+    showClocks();
+    return true;
+  }
+  stopTimer();
+  const loser=clock.expired;
+  positions[cursor]={...positions[cursor],ended:{reason:'timeout',loser}};
+  render();
+  return false;
+}
+mode.onchange=configure;
+byId('setup').onsubmit=e=>{
+  e.preventDefault();
+  if(clock || cursor || !timed() || !settingsValid()) return;
+  const sec=id=>Number(byId(id).value)*1000;
+  clock=new MatchClock({mode:mode.value,main:sec('minutes')*60,period:sec('period'),
+    quota:Number(byId('quota').value),increment:sec('increment')},performance.now());
+  positions.length=1;
+  byId('setup').hidden=true;
+  timer=setInterval(refreshClock,100);
+  render();
+};
+
+// A resignation is a terminal event, not a move. A pass counts as one move.
+let browsing=false;
+function lastMove(){
+  const last=positions.length-1;
+  return last-(positions[last].ended?.reason==='resigned'?1:0);
+}
+function canReview(){
+  const end=positions[positions.length-1];
+  return !clock || !!end.ended || !!end.final;
+}
+function seek(index){
+  if(!canReview()) return;
+  cursor=index;
+  browsing=cursor<positions.length-1;
+  render();
+}
+byId('moveNumber').onfocus=e=>e.target.select();
+byId('jump').onsubmit=e=>{
+  e.preventDefault();
+  if(!canReview()) return;
+  const raw=byId('moveNumber').value.trim();
+  if(!/^[0-9]+$/.test(raw) || Number(raw)>lastMove()){
+    byId('jumpError').textContent=t('range',lastMove());
+    return;
+  }
+  seek(Number(raw));
+};
+byId('latest').onclick=()=>seek(positions.length-1);
+function renderJump(){
+  const locked=!canReview(), max=lastMove(), n=Math.min(cursor,max);
+  byId('jumpError').textContent='';
+  byId('moveNumber').value=String(n);
+  byId('moveNumber').disabled=byId('jumpOK').disabled=locked || positions.length===1;
+  byId('latest').disabled=locked || cursor===positions.length-1;
+  byId('jumpHint').textContent=locked ? t('afterGame') : t('viewing',n,max)+' · 0 = '+t('initial');
+  if(browsing){
+    byId('turn').textContent=n?t('viewing',n,max):t('initial');
+    byId('clocks').hidden=true;
+    byId('pass').disabled=byId('resign').disabled=true;
+    byId('clearBoard').disabled=false;
+    byId('undo').disabled=!cursor;
+    byId('redo').disabled=false;
+    mode.disabled=byId('rule').disabled=byId('komi').disabled=true;
+  }
+}
+function render(keepWarning=false){
+  if(!keepWarning) warning='';
+  const current=positions[cursor];
+  const {board,captures,last,passed,ended,dead,final}=current;
+  const waiting=timed() && !clock;
+  mode.disabled=byId('rule').disabled=byId('komi').disabled=cursor>0 || !!clock;
+  showClocks();
+  drawScore(current);
+  byId('pass').disabled=byId('resign').disabled=Boolean(ended || dead || waiting);
+  byId('notice').textContent=ended ? t(ended.reason,side(ended.loser),side(1-ended.loser))
+    : warning ? t(warning) : passed && !dead ? t('passed',side(cursor-1)) : '';
+  byId('captures').textContent=t('captures',captures[1],captures[2]);
+  byId('stones').innerHTML=board.map((stone,point)=>{
+    if(!stone) return '';
+    const x=coord(point%size), y=coord(Math.floor(point/size));
+    const color=stone===2?'white':'black';
+    return `<g transform="translate(${x} ${y})"><circle cy="2" r="23" fill="#3215"/><circle r="23" fill="url(#${color})"/>${point===last?'<circle r="9" stroke="#dc633d" stroke-width="4" fill="none"/>':''}</g>`;
+  }).join('');
+  byId('turn').textContent=waiting ? t('waiting') : dead && !final ? t('review') : ended || final ? t('end') : t('turn',cursor+1,side(cursor));
+  byId('undo').disabled=!!clock || !cursor;
+  byId('clearBoard').disabled=!cursor && !clock;
+  byId('redo').disabled=!!clock || cursor===positions.length-1;
+  renderJump();
+}
+function side(turn){
+  return t(turn%2?'white':'black');
+}
+function record(next){
+  if(clock){
+    const now=performance.now();
+    if(next.ended) clock.pause(now);
+    else clock.finishTurn(now);
+    if(clock.expired!==null){ refreshClock(); return; }
+    if(next.dead || next.ended){
+      clock.pause(now);
+      stopTimer();
+    }
+  }
+  positions.length=cursor+1;
+  positions.push(next);
+  cursor++;
+  render();
+}
+function pass(){
+  if(browsing) return;
+  const current=positions[cursor];
+  if(current.ended || current.dead || !settingsValid()) return;
+  const next={...current,last:null,passed:true};
+  if(current.passed) Object.assign(next,{dead:new Set(),neutral:new Set(),seki:new Set()});
+  record(next);
+}
+function resign(){
+  if(browsing) return;
+  const current=positions[cursor];
+  if(current.ended || current.dead || !confirm(t('resignAsk',side(cursor)))) return;
+  record({...current,ended:{reason:'resigned',loser:cursor%2}});
+}
+function play(event){
+  if(browsing) return;
+  if(timed() && !clock){warning='startHint';byId('notice').textContent=t(warning);return}
+  if(clock && !clock.paused && !refreshClock()) return;
+  const current=positions[cursor];
+  if(current.ended || current.final || !settingsValid()) return;
+  const point=Number(event.target.dataset.point);
+  if(!Number.isInteger(point)||point<0||point>=size*size) return;
+  if(current.dead) return mark(current,point);
+  const next=move(positions[cursor],positions[cursor-1],point,cursor%2+1);
+  if(next.error){
+    warning=next.error;
+    byId('notice').textContent=t(warning);
+    return;
+  }
+  record(next);
+}
+drawBoard();
+byId('rule').onchange=()=>{
+  rule=byId('rule').value;
+  komi=rule==='jp'?5.5:7.5;
+  byId('komi').value=String(komi);
+  positions.length=1;
+  render();
+};
+byId('komi').oninput=()=>{positions.length=1;render()};
+byId('deadMode').onclick=()=>{positions[cursor].sekiMode=false;render()};
+byId('sekiMode').onclick=()=>{positions[cursor].sekiMode=rule==='jp';render()};
+byId('finish').onclick=()=>{
+  positions[cursor].final=true;
+  render();
+};
+byId('resume').onclick=()=>{
+  if(clock){
+    clock.resume(performance.now());
+    timer=setInterval(refreshClock,100);
+  }
+  cursor-=2;
+  positions.length=cursor+1;
+  render();
+};
+byId('pass').onclick=pass;
+byId('resign').onclick=resign;
+byId('targets').onclick=play;
+byId('targets').onkeydown=e=>{
+  if(['Enter',' '].includes(e.key)){e.preventDefault();play(e)}
+};
+byId('undo').onclick=()=>{if(browsing) seek(cursor-1); else {cursor--;render()}};
+byId('redo').onclick=()=>{if(browsing) seek(cursor+1); else {cursor++;render()}};
+byId('clearBoard').onclick=()=>{
+  if(confirm(t('resetAsk'))){stopTimer();
+    browsing=false;
+    clock=null;
+    positions=[emptyPosition()];
+    cursor=0;
+    byId('setup').hidden=!timed();
+    render()}
+};
+translate();
+</script>
+</html>
