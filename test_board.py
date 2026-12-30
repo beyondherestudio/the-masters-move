@@ -116,4 +116,41 @@ with sync_playwright() as p:
         assert page.is_hidden('#tools')
         assert page.locator('.seki').count()==11
         assert not errors
+        page.reload()
+        assert page.input_value('#mode')=='none'
+        assert page.is_hidden('#clocks')
+        page.clock.install()
+        for kind in ['absolute','jp','ca','fischer']:
+            page.select_option('#mode',kind)
+            page.fill('#minutes','0' if kind in ('jp','ca') else '1')
+            if kind in ('jp','ca'):
+                page.fill('#period','20')
+                page.fill('#quota','3')
+            assert page.is_disabled('#pass')
+            page.tap('#start')
+            assert page.is_visible('#clocks')
+            assert page.is_disabled('#mode')
+            page.get_by_role('button',name='D4',exact=True).tap()
+            assert page.is_disabled('#undo')
+            assert page.locator('#clock1.running').count()==1
+            assert page.evaluate('document.body.scrollWidth<=innerWidth')
+            if kind=='absolute':
+                page.clock.fast_forward(61000)
+                assert page.inner_text('#notice')=='ขาวหมดเวลา · ดำชนะ'
+                assert page.is_disabled('#pass')
+            else:
+                page.tap('#pass')
+                page.tap('#pass')
+                before=page.inner_text('#clocks')
+                page.clock.fast_forward(180000)
+                assert page.inner_text('#clocks')==before
+                page.tap('#resume')
+                assert page.locator('#clock1.running').count()==1
+                page.clock.fast_forward(180000)
+                assert page.inner_text('#notice')=='ขาวหมดเวลา · ดำชนะ'
+            page.once('dialog',lambda d:d.accept())
+            page.tap('#clearBoard')
+        page.select_option('#mode','none')
+        assert page.is_enabled('#pass')
+        assert not errors
     browser.close()
