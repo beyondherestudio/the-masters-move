@@ -118,7 +118,7 @@ button,th,td,#clocks div{min-width:0;overflow-wrap:anywhere}
 </div></div>
 <nav data-label="controls" aria-label="ควบคุมเกม"><button id="pass" data-t="pass">ผ่าน</button><button id="resign" data-t="resign">ยอมแพ้</button><button id="undo" data-t="undo">ย้อนตา</button><button id="redo" data-t="redo">เดินซ้ำ</button><button id="clearBoard" data-t="reset">เริ่มใหม่</button></nav>
 <small id="captures"></small><div role="status" id="notice"></div>
-<footer>Every move begins with a lesson.　·　v0.0.5</footer>
+<footer>Every move begins with a lesson.　·　v0.0.5a</footer>
 </main>
 <script src="clock.js?v=0.0.4"></script>
 <script src="locales.js?v=0.0.5"></script>
@@ -132,6 +132,12 @@ try {
   const saved=localStorage.getItem('tmm.language');
   if(Object.hasOwn(messages,saved)) locale=saved;
 } catch {} // Storage is optional in private browsing.
+// A shared link overrides the saved preference for this visit only.
+if(typeof location!=='undefined'){
+  const requested=new URLSearchParams(location.search).get('lang');
+  const code=requested==='zh'?'zh-Hans':requested;
+  if(Object.hasOwn(messages,code)) locale=code;
+}
 function t(key,...args){
   return messages[locale][key].replace(/\{(\d+)\}/g,(_,i)=>args[i]);
 }
@@ -146,6 +152,13 @@ function translate(){
 }
 language.onchange=()=>{
   locale=language.value;
+  try {
+    const url=new URL(location.href);
+    if(url.searchParams.has('lang')){
+      url.searchParams.set('lang',locale==='zh-Hans'?'zh':locale);
+      history.replaceState(history.state,'',url);
+    }
+  } catch {} // Local file previews may restrict history changes.
   try { localStorage.setItem('tmm.language',locale); } catch {}
   translate();
 };

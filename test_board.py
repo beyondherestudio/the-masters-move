@@ -192,4 +192,15 @@ with sync_playwright() as p:
         page.select_option('#language','en')
         assert page.inner_text('#notice')=='Black resigned · White wins'
         assert not errors
+        base=Path(__file__).with_name('index.html').resolve().as_uri()
+        for code,label in languages.items():
+            short='zh' if code=='zh-Hans' else code
+            page.goto(base+'?lang='+short)
+            assert page.input_value('#language')==code
+            assert page.inner_text('#pass')==label
+        page.goto(base+'?lang=ja&fbclid=test')
+        assert page.inner_text('#pass')=='パス'
+        page.goto(base+'?lang=invalid')
+        assert page.input_value('#language')=='en'
+        assert not errors
     browser.close()
