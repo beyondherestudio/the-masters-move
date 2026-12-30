@@ -32,7 +32,7 @@ footer{margin-top:18px;letter-spacing:1px}
 </svg>
 <nav><button id="undo">ย้อนตา</button><button id="redo">เดินซ้ำ</button><button id="clearBoard">เริ่มใหม่</button></nav>
 <small id="captures"></small><div role="status" id="notice"></div>
-<footer>Every move begins with a lesson.　·　v0.0.2</footer>
+<footer>Every move begins with a lesson.　·　v0.0.2a</footer>
 </main>
 <script>
 const size = 9, step = 400/(size-1);
@@ -79,7 +79,7 @@ function move(current,previous,point,color){
   if(!groupAt(board,point).liberties.size)
     return {error:'เดินไม่ได้ เพราะหมากของตัวเองจะหมดลมหายใจ'};
   if(previous && board.every((v,i)=>v===previous.board[i]))
-    return {error:'ติดกฎโค ต้องเดินที่อื่นก่อนจับคืน'};
+    return {error:'ติดกฎ Kō (劫; โค) ต้องเดินที่อื่นก่อนจับกินคืน'};
   return {board,captures,last:point};
 }
 let positions=[emptyPosition()], cursor=0;

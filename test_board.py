@@ -47,4 +47,11 @@ with sync_playwright() as p:
         page.click('#redo')
         assert page.locator('#stones g').count()==39
         assert not errors
+        page.reload()
+        # White captures F4 at F3. Black may not immediately recapture.
+        for point in 'F2 C4 C3 E4 E3 G4 G3 B5 B4 F5 D4 B6 C5 G6 C6 C7 D7 F7 F4 F3 F4'.split():
+            page.get_by_role('button', name=point, exact=True).tap()
+        assert page.inner_text('#notice')=='ติดกฎ Kō (劫; โค) ต้องเดินที่อื่นก่อนจับกินคืน'
+        assert page.inner_text('#turn')=='ตาที่ 21 · ดำ'
+        assert not errors
     browser.close()
