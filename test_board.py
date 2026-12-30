@@ -58,10 +58,10 @@ with sync_playwright() as p:
         assert page.inner_text('#notice')=='ดำผ่าน'
         assert page.inner_text('#turn')=='ตาที่ 22 · ขาว'
         page.tap('#pass')
-        assert page.inner_text('#turn')=='จบเกม'
+        assert page.inner_text('#turn')=='ตรวจคะแนน'
         assert page.is_disabled('#pass') and page.is_disabled('#resign')
         page.get_by_role('button',name='A1',exact=True).tap()
-        assert page.inner_text('#turn')=='จบเกม'
+        assert page.inner_text('#turn')=='ตรวจคะแนน'
         page.tap('#undo')
         page.once('dialog',lambda d:d.dismiss())
         page.tap('#resign')
@@ -70,5 +70,33 @@ with sync_playwright() as p:
         page.tap('#resign')
         assert page.inner_text('#notice')=='ขาวยอมแพ้ · ดำชนะ'
         assert page.evaluate('document.body.scrollWidth<=innerWidth')
+        assert not errors
+        page.reload()
+        assert page.input_value('#komi')=='5.5'
+        for rule,default,margin in [('jp','5.5','5.5'),('cn','7.5','3.5')]:
+            page.select_option('#rule',rule)
+            assert page.input_value('#komi')==default
+            for point in 'B1 D1 B2 D2 B3 D3 B4 D4 B5 D5 B6 D6 B7 D7 B8 A3 B9 A4'.split():
+                page.get_by_role('button',name=point,exact=True).tap()
+            assert page.is_disabled('#komi')
+            page.tap('#pass')
+            page.tap('#pass')
+            page.get_by_role('button',name='A4',exact=True).tap()
+            assert page.locator('#marks path').count()==2
+            assert page.inner_text('#result')==f'ผลเบื้องต้น · ดำชนะ {margin} แต้ม'
+            assert page.evaluate('document.body.scrollWidth<=innerWidth')
+            page.tap('#resume')
+            assert page.inner_text('#turn')=='ตาที่ 19 · ดำ'
+            page.tap('#pass')
+            page.tap('#pass')
+            page.get_by_role('button',name='A3',exact=True).tap()
+            page.tap('#finish')
+            assert page.inner_text('#result')==f'ผลการแข่งขัน · ดำชนะ {margin} แต้ม'
+            page.once('dialog',lambda d:d.accept())
+            page.tap('#clearBoard')
+        page.fill('#komi','1.5')
+        page.tap('#pass')
+        page.tap('#pass')
+        assert page.inner_text('#result')=='ผลเบื้องต้น · ขาวชนะ 1.5 แต้ม'
         assert not errors
     browser.close()

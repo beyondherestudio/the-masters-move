@@ -26,21 +26,46 @@ nav{margin:21px 0 12px;display:grid;grid-template-columns:repeat(5,1fr)}
 }
 small{color:#ccdad4}
 footer{margin-top:18px;letter-spacing:1px}
+
+[hidden]{display:none!important}
+.settings{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;font-size:14px;color:#eac68e}
+select,input{font:inherit;color:#fff5dc;background:#20443f;border:1px solid #749089;border-radius:6px;padding:6px}
+input{width:66px}
+#summary{background:#193d38;padding:12px;margin-top:16px;border-radius:12px}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-variant-numeric:tabular-nums}
+th,td{padding:5px 0;border-bottom:1px solid #43615a;font-size:14px}
+#result,td:last-child{color:#ffdc98;font-weight:bold}
+#review div{display:flex;gap:8px;margin-top:10px}
+#finish{background:#efcc92;color:#153530}
+#review small{display:block;margin:8px 0}
 </style>
 <main>
 <header>✦　BEYOND HERE STUDIO　✦</header>
 <h1>The Master’s Move</h1>
+<div class="settings">
+<label>นับแบบ <select id="rule"><option value="jp">ญี่ปุ่น</option><option value="cn">จีน</option></select></label>
+<label>โคมิ <input id="komi" type="number" step="0.5" value="5.5" required> แต้ม</label>
+</div>
 <section><span>กระดาน 9 เส้น</span><output id="turn"></output></section>
 <svg viewBox="0 0 500 500" aria-label="กระดานฝึกวางหมาก">
 <defs>
 <radialGradient id="black" cx=".34" cy=".23" r=".8"><stop stop-color="#595c5d"/><stop offset=".62" stop-color="#19191a"/><stop offset="1" stop-color="#070805"/></radialGradient>
 <radialGradient id="white" cx=".34" cy=".23" r=".8"><stop stop-color="white"/><stop offset=".7" stop-color="#fffdf4"/><stop offset="1" stop-color="#c6c4ba"/></radialGradient>
 </defs>
-<g id="grid"></g><g id="stones" pointer-events="none"></g><g id="targets"></g>
+<g id="grid"></g><g id="stones" pointer-events="none"></g><g id="marks" pointer-events="none"></g><g id="targets"></g>
 </svg>
+<div id="summary" hidden>
+<output id="result"></output>
+<table><thead><tr><th>ฝ่าย</th><th>พื้นที่</th><th id="method"></th><th>โคมิ</th><th>รวม</th></tr></thead><tbody id="rows"></tbody></table>
+<small id="breakdown"></small>
+<div id="review">
+<small>แตะกลุ่มหมากตายเพื่อทำเครื่องหมาย × แล้วแตะพื้นที่เพื่อเว้นเป็นจุดกลาง แตะซ้ำเพื่อยกเลิก</small>
+<small>เมื่อแก้หมากตาย ให้เลือกจุดกลางใหม่</small>
+<div><button id="resume">เล่นต่อ</button><button id="finish">ยืนยันผล</button></div>
+</div></div>
 <nav aria-label="ควบคุมเกม"><button id="pass" title="Pass">ผ่าน</button><button id="resign" title="Resign">ยอมแพ้</button><button id="undo">ย้อนตา</button><button id="redo">เดินซ้ำ</button><button id="clearBoard">เริ่มใหม่</button></nav>
 <small id="captures"></small><div role="status" id="notice"></div>
-<footer>Every move begins with a lesson.　·　v0.0.2b</footer>
+<footer>Every move begins with a lesson.　·　v0.0.3</footer>
 </main>
 <script>
 const size = 9, step = 400/(size-1);
@@ -92,6 +117,85 @@ function move(current,previous,point,color){
 }
 let positions=[emptyPosition()], cursor=0;
 
+// Count on a copy so that review and undo preserve the original position.
+function score(position,rule,komi){
+  const {dead,neutral,captures}=position;
+  const board=position.board.slice(), live=[0,0,0], removed=[0,0,0];
+  for(const p of dead){
+    removed[board[p]]++;
+    board[p]=0;
+  }
+  const area=[0,0,0], owner=Array(board.length).fill(0), regions=[];
+  for(const [p,color] of board.entries()){
+    if(color){ live[color]++; continue; }
+    if(regions[p]) continue;
+    const region=new Set([p]), borders=new Set();
+    for(const q of region){
+      for(const n of neighbors(q)){
+        if(board[n]) borders.add(board[n]);
+        else region.add(n);
+      }
+    }
+    const side=borders.size===1 && !neutral.has(p) ? [...borders][0] : 0;
+    area[side]+=region.size;
+    for(const n of region){regions[n]=region;owner[n]=side;}
+  }
+  const prisoners=[0,captures[1]+removed[2],captures[2]+removed[1]];
+  const extra=rule==='jp'?prisoners:live;
+  const totals=[0,area[1]+extra[1],area[2]+extra[2]+komi];
+  const diff=totals[1]-totals[2];
+  const result=diff===0?'เสมอ':(diff>0?'ดำ':'ขาว')+'ชนะ '+Math.abs(diff)+' แต้ม';
+  return {area,owner,regions,extra,totals,removed,result};
+}
+function mark(position,p){
+  const {board,dead,neutral}=position;
+  if(board[p]){
+    const remove=dead.has(p);
+    for(const q of groupAt(board,p).stones){
+      if(remove) dead.delete(q); else dead.add(q);
+    }
+    // A changed boundary can join or split regions.
+    neutral.clear();
+  }else{
+    const region=score(position,rule,komi).regions[p];
+    const restore=neutral.has(p);
+    for(const q of region){
+      if(restore) neutral.delete(q); else neutral.add(q);
+    }
+  }
+  render();
+}
+let rule='jp', komi=5.5;
+function settingsValid(){
+  if(cursor) return true;
+  const input=byId('komi');
+  if(input.value!==undefined){
+    if(!input.reportValidity()) return false;
+    komi=Number(input.value);
+  }
+  return true;
+}
+function drawScore(position){
+  const {dead,final}=position;
+  byId('summary').hidden=!dead;
+  byId('review').hidden=!dead || !!final;
+  byId('marks').innerHTML='';
+  if(!dead) return;
+  const {area,owner,extra,totals,removed,result}=score(position,rule,komi);
+  byId('marks').innerHTML=owner.map((color,p)=>{
+    const x=coord(p%size),y=coord(Math.floor(p/size));
+    if(dead.has(p)) return `<path d="M${x-11} ${y-11}l22 22m0 -22l-22 22" stroke="#e94929" stroke-width="5"/>`;
+    if(!color) return '';
+    return `<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="${color===1?'#111':'#fff'}" stroke="#58361a"/>`;
+  }).join('');
+  byId('method').textContent=rule==='jp'?'เชลย':'หมากเป็น';
+  byId('rows').innerHTML=[1,2].map(c=>
+    `<tr><th>${side(c-1)}</th><td>${area[c]}</td><td>${extra[c]}</td><td>${c===2?komi:0}</td><td>${totals[c]}</td></tr>`
+  ).join('');
+  byId('breakdown').textContent=`จุดกลาง ${area[0]} · หมากตาย ดำ ${removed[1]} ขาว ${removed[2]}`;
+  byId('result').textContent=(final?'ผลการแข่งขัน · ':'ผลเบื้องต้น · ')+result;
+}
+
 function drawBoard(){
   let grid='', targets='';
   for(let i=0;i<size;i++){
@@ -109,9 +213,12 @@ function drawBoard(){
   byId('targets').innerHTML=targets;
 }
 function render(){
-  const {board,captures,last,passed,ended}=positions[cursor];
-  byId('pass').disabled=byId('resign').disabled=Boolean(ended);
-  byId('notice').textContent=ended || (passed ? side(cursor-1)+'ผ่าน' : '');
+  const current=positions[cursor];
+  const {board,captures,last,passed,ended,dead,final}=current;
+  byId('rule').disabled=byId('komi').disabled=cursor>0;
+  drawScore(current);
+  byId('pass').disabled=byId('resign').disabled=Boolean(ended || dead);
+  byId('notice').textContent=dead ? '' : ended || (passed ? side(cursor-1)+'ผ่าน' : '');
   byId('captures').textContent=`ดำกินได้ ${captures[1]} เม็ด　·　ขาวกินได้ ${captures[2]} เม็ด`;
   byId('stones').innerHTML=board.map((stone,point)=>{
     if(!stone) return '';
@@ -119,7 +226,7 @@ function render(){
     const color=stone===2?'white':'black';
     return `<g transform="translate(${x} ${y})"><circle cy="2" r="23" fill="#3215"/><circle r="23" fill="url(#${color})"/>${point===last?'<circle r="9" stroke="#dc633d" stroke-width="4" fill="none"/>':''}</g>`;
   }).join('');
-  byId('turn').textContent=ended ? 'จบเกม' : `ตาที่ ${cursor+1} · ${side(cursor)}`;
+  byId('turn').textContent=dead && !final ? 'ตรวจคะแนน' : ended || final ? 'จบเกม' : `ตาที่ ${cursor+1} · ${side(cursor)}`;
   byId('undo').disabled=byId('clearBoard').disabled=!cursor;
   byId('redo').disabled=cursor===positions.length-1;
 }
@@ -134,19 +241,22 @@ function record(next){
 }
 function pass(){
   const current=positions[cursor];
-  if(current.ended) return;
-  record({...current,last:null,passed:true,
-    ended:current.passed ? 'ทั้งสองฝ่ายผ่านติดต่อกัน · ยังไม่มีระบบนับคะแนน' : ''});
+  if(current.ended || current.dead || !settingsValid()) return;
+  const next={...current,last:null,passed:true};
+  if(current.passed) Object.assign(next,{dead:new Set(),neutral:new Set()});
+  record(next);
 }
 function resign(){
   const current=positions[cursor];
-  if(current.ended || !confirm('ยืนยันให้'+side(cursor)+'ยอมแพ้หรือไม่?')) return;
+  if(current.ended || current.dead || !confirm('ยืนยันให้'+side(cursor)+'ยอมแพ้หรือไม่?')) return;
   record({...current,ended:side(cursor)+'ยอมแพ้ · '+side(cursor+1)+'ชนะ'});
 }
 function play(event){
-  if(positions[cursor].ended) return;
+  const current=positions[cursor];
+  if(current.ended || current.final || !settingsValid()) return;
   const point=Number(event.target.dataset.point);
   if(!Number.isInteger(point)||point<0||point>=size*size) return;
+  if(current.dead) return mark(current,point);
   const next=move(positions[cursor],positions[cursor-1],point,cursor%2+1);
   if(next.error){
     byId('notice').textContent=next.error;
@@ -155,6 +265,23 @@ function play(event){
   record(next);
 }
 drawBoard();
+byId('rule').onchange=()=>{
+  rule=byId('rule').value;
+  komi=rule==='jp'?5.5:7.5;
+  byId('komi').value=String(komi);
+  positions.length=1;
+  render();
+};
+byId('komi').oninput=()=>{positions.length=1;render()};
+byId('finish').onclick=()=>{
+  positions[cursor].final=true;
+  render();
+};
+byId('resume').onclick=()=>{
+  cursor-=2;
+  positions.length=cursor+1;
+  render();
+};
 byId('pass').onclick=pass;
 byId('resign').onclick=resign;
 byId('targets').onclick=play;
