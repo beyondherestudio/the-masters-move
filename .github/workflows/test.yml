@@ -18,6 +18,8 @@ jobs:
           cp test.mjs test_board.py dev/
           cd dev
           node test.mjs
+          node test_ai.mjs
+          python test_ai.py
           python test_board.py
           python test_jump.py
           python test_sgf.py
