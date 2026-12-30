@@ -7,6 +7,7 @@
 <main>
 <header><span data-t="preview"></span> · ✦　BEYOND HERE STUDIO　✦</header>
 <h1>The Master’s Move</h1>
+<a id="school" style="display:inline-block;color:#ffdc98;margin-bottom:12px" href="lesson.html">ห้องเรียน · ฝึกจับหมาก</a>
 <div class="settings lang"><label><span data-t="language">ภาษา</span>
 <select id="language">
 <option value="th" lang="th">ไทย</option>
@@ -93,7 +94,7 @@
 <small id="fileInfo" role="status"></small>
 <small id="comment"></small>
 <small id="fileError" role="alert"></small>
-<footer>Every move begins with a lesson.　·　v0.1.0-dev</footer>
+<footer>Every move begins with a lesson.　·　v0.2.0-dev.1</footer>
 </main>
 <script src="../clock.js?v=0.1.0"></script>
 <script src="../locales.js?v=0.1.0"></script>
@@ -102,4 +103,12 @@
 <script src="../sgf.js?v=0.1.0"></script>
 <script src="../basic-ai.js?v=0.1.0"></script>
 <script src="../app.js?v=0.1.0"></script>
+<script>
+function linkSchool(){
+  byId('school').textContent=({th:'ห้องเรียน · ฝึกจับหมาก',en:'Classroom · Capturing stones',ja:'教室 · 石の取り方',ko:'교실 · 돌 잡기','zh-Hans':'课堂 · 吃子练习'})[locale];
+  byId('school').href='lesson.html?lang='+locale;
+}
+language.addEventListener('change',linkSchool);
+linkSchool();
+</script>
 </html>

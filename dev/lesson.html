@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="th" data-language-key="tmm.dev.language">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Master's Move · กระดานฝึก</title>
+<link rel="stylesheet" href="../board.css?v=0.1.0">
+<main>
+<header><span data-t="preview"></span> · ✦　BEYOND HERE STUDIO　✦</header>
+<h1>The Master’s Move</h1>
+<div class="settings lang"><a id="back"></a><select id="language">
+<option value="th" lang="th">ไทย</option>
+<option value="ja" lang="ja">日本語</option>
+<option value="zh-Hans" lang="zh-Hans">简体中文</option>
+<option value="ko" lang="ko">한국어</option>
+<option value="en" lang="en">English</option>
+</select></div>
+<link rel="stylesheet" href="lesson.css?v=1">
+<div id="panel">
+<div class="tabs"><button id="teach"></button><button id="exam"></button></div>
+<section><b id="title"></b><span id="turn"></span></section>
+<div id="prompt"></div>
+<svg id="goban" viewBox="0 0 500 500" data-label="boardLabel" aria-label="กระดานฝึกวางหมาก">
+<defs>
+<radialGradient id="black" cx=".34" cy=".23" r=".8"><stop stop-color="#595c5d"/><stop offset=".62" stop-color="#19191a"/><stop offset="1" stop-color="#070805"/></radialGradient>
+<radialGradient id="white" cx=".34" cy=".23" r=".8"><stop stop-color="white"/><stop offset=".7" stop-color="#fffdf4"/><stop offset="1" stop-color="#c6c4ba"/></radialGradient>
+</defs>
+<g id="grid"></g><g id="stones" pointer-events="none"></g><g id="marks" pointer-events="none"></g><g id="targets"></g>
+</svg>
+<div class="legend"><span id="guess"></span><span id="demo"></span></div>
+<div id="status" role="status"></div>
+<div class="row"><button id="prev">‹</button><button id="train"></button><button id="next">›</button></div>
+</div>
+<aside>
+<h2 id="metric"></h2>
+<div class="stats"><span id="before"></span><span id="after"></span></div>
+<p id="scope"></p>
+<div class="row"><button id="undo"></button><button id="reset"></button></div>
+<details><summary id="storage"></summary>
+<p id="help"></p>
+<div class="row"><button id="save"></button><button id="load"></button></div>
+<input id="file" type="file" accept=".json" hidden>
+</details>
+<small id="saved" role="status"></small>
+</aside>
+<footer>Every move begins with a lesson. · v0.2.0-dev.1</footer>
+</main>
+<script src="../rules.js?v=0.1.0"></script>
+<script src="../locales.js?v=0.1.0"></script>
+<script src="apprentice.js?v=1"></script>
+<script src="capture.js?v=1"></script>
+<script src="lesson.js?v=1"></script>
+</html>
