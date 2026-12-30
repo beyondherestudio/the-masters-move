@@ -8,6 +8,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: node test_rules.mjs
+      - run: node test_deep.mjs
+      - run: node test_history.mjs
       - run: node test.mjs
       - run: node test_ai.mjs
   browser:
@@ -24,4 +26,5 @@ jobs:
             python "$site/test_jump.py"
             python "$site/test_sgf.py"
             python "$site/test_ai.py"
+            python "$site/test_deep.py"
           done

@@ -302,7 +302,7 @@ byId('saveFile').onclick=()=>{
 byId('fork').onclick=()=>{
   if(!canReview() || original) return;
   const at=Math.min(cursor,lastMove());
-  original={positions,cursor,imported,at,rule,komi,clock,mode:mode.value,match:match.value,running};
+  original={positions,cursor,browsing,imported,at,rule,komi,clock,mode:mode.value,match:match.value,running};
   running=false;
   match.value='';
   const copy=structuredClone(positions.slice(0,at+1));
@@ -315,6 +315,8 @@ byId('restore').onclick=()=>{
   const src=original;
   original=null;
   loadLine(src.positions,src.cursor,src.imported,src.rule,src.komi);
+  // Undo and read-only review may point at the same move.
+  browsing=src.browsing;
   running=src.running;
   match.value=src.match;
   clock=src.clock;
@@ -420,7 +422,7 @@ function pass(){
 function resign(){
   if(browsing || imported) return;
   const current=positions[cursor];
-  if(current.ended || current.dead || !confirm(t('resignAsk',side((positions[cursor].next||1)-1)))) return;
+  if(current.ended || current.dead || !settingsValid() || !confirm(t('resignAsk',side((positions[cursor].next||1)-1)))) return;
   record({...current,ended:{reason:'resigned',loser:(current.next||1)-1}});
 }
 function play(event){

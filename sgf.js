@@ -46,6 +46,13 @@ function readSGF(text){
   tree(true,0);
   if(peek()) fail();
   const root=line[0];
+  // Reject ambiguous single-valued settings before replacing the current game.
+  for(const key of ['GM','SZ','KM','PL','HA','RU','RE']){
+    if(root[key] && root[key].length!==1) fail();
+  }
+  if(root.PL && !['B','W'].includes(root.PL[0])) fail();
+  if(root.KM && !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(root.KM[0].trim())) fail();
+  if(root.SZ && !/^\d+$/.test(root.SZ[0].trim())) fail();
   if(root.GM && root.GM[0]!=='1') fail();
   // FF[4] defaults to 19 when SZ is absent. Validate before replacing the live game.
   const width=Number(root.SZ?.[0]??19);
@@ -73,7 +80,7 @@ function readSGF(text){
   }
   initial.next=root.PL?.[0]==='W'||(!root.PL && Number(root.HA?.[0])>=2)?2:1;
   for(const node of line){
-    if(node!==root && (node.AB||node.AW||node.AE||node.PL)) fail();
+    if(node!==root && (node.AB||node.AW||node.AE||node.PL||node.SZ||node.GM)) fail();
     if(node.W && node.B) fail();
     const value=node.B||node.W;
     if(value){
