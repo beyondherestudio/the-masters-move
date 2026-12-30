@@ -1,0 +1,27 @@
+name: Publish Go Foundation v0.1.0
+on:
+  push:
+    branches: [publish/go-foundation-v0.1.0]
+    paths: ['.github/workflows/publish-go-foundation.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: beyondherestudio/the-masters-move
+      TARGET: ff94ed0c3f80ac25c8ceaa2e2ca4250a84dcb640
+    steps:
+      - name: Publish the verified Go Foundation commit and verify its tag
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GH_REPO/commits/main" --jq .sha)" = "$TARGET"
+          gh api "repos/$GH_REPO/contents/CHANGELOG.md?ref=$TARGET" --jq .content | base64 -d | tail -n +5 > notes.md
+          test -s notes.md
+          if ! gh release view v0.1.0 >/dev/null 2>&1; then
+            gh release create v0.1.0 --target "$TARGET" --title "The Master’s Move v0.1.0 — Go Foundation" --notes-file notes.md
+          fi
+          test "$(gh api "repos/$GH_REPO/commits/v0.1.0" --jq .sha)" = "$TARGET"
+          gh release view v0.1.0 --json tagName,name,url,isDraft,publishedAt
