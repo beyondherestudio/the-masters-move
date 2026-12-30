@@ -153,4 +153,43 @@ with sync_playwright() as p:
         page.select_option('#mode','none')
         assert page.is_enabled('#pass')
         assert not errors
+        languages={'th':'ผ่าน','ja':'パス','zh-Hans':'停一手','ko':'한 수 쉼','en':'Pass'}
+        for code,label in languages.items():
+            page.select_option('#language',code)
+            assert page.inner_text('#pass')==label
+            assert page.locator('html').get_attribute('lang')==code
+            assert page.evaluate('document.body.scrollWidth<=innerWidth')
+        page.reload()
+        assert page.input_value('#language')=='en'
+        page.select_option('#mode','fischer')
+        page.tap('#start')
+        page.get_by_role('button',name='E5',exact=True).tap()
+        page.clock.fast_forward(15000)
+        page.select_option('#language','ja')
+        assert page.inner_text('#turn')=='2手目 · 白番'
+        assert page.inner_text('#time1').startswith('4:')
+        assert page.locator('#stones g').count()==1
+        page.get_by_role('button',name='E5',exact=True).tap()
+        page.select_option('#language','zh-Hans')
+        assert page.inner_text('#notice')=='此处已有棋子。'
+        page.tap('#pass')
+        page.tap('#pass')
+        page.tap('#sekiMode')
+        page.get_by_role('button',name='E5',exact=True).tap()
+        for code in languages:
+            page.select_option('#language',code)
+            assert page.locator('.seki').count()==1
+            assert page.locator('#rows td').all_text_contents()[-1]=='5.5'
+            assert page.evaluate('document.body.scrollWidth<=innerWidth')
+            assert 'undefined' not in page.inner_text('body')
+        page.tap('#finish')
+        page.select_option('#language','ko')
+        assert page.inner_text('#result')=='대국 결과 · 백 5.5집 승'
+        page.reload()
+        assert page.input_value('#language')=='ko'
+        page.once('dialog',lambda d:d.accept())
+        page.tap('#resign')
+        page.select_option('#language','en')
+        assert page.inner_text('#notice')=='Black resigned · White wins'
+        assert not errors
     browser.close()

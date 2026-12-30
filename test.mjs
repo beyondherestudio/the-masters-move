@@ -1,9 +1,21 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+const translations=readFileSync('locales.js','utf8');
+const app=translations+'\n'+readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
+const dict=vm.runInNewContext(translations+'\nmessages');
+assert.equal(Object.keys(dict).length,5);
+for (const locale of Object.values(dict)) {
+  assert.deepEqual(Object.keys(locale),Object.keys(dict.th));
+  for(const [key,text] of Object.entries(locale)){
+    assert.ok(text);
+    const placeholders=value=>(value.match(/\{\d+\}/g)||[]).sort();
+    assert.deepEqual(placeholders(text),placeholders(dict.th[key]));
+  }
+}
 const elements={};
 const getElementById=id=>elements[id]??={};
-vm.runInNewContext(readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0],{document:{getElementById},confirm:()=>true});
+vm.runInNewContext(app,{document:{getElementById,documentElement:{},querySelectorAll:()=>[]},confirm:()=>true});
 const {turn,targets,stones,undo,redo,clearBoard}=elements;
 const play=point=>targets.onclick({target:{dataset:{point:String(point)}}});
 assert.equal(targets.innerHTML.match(/data-point=/g).length,81);
@@ -103,8 +115,8 @@ pass.onclick();pass.onclick();
 assert.equal(elements.result.textContent,'ผลเบื้องต้น · ขาวชนะ 3.5 แต้ม');
 // Reproduce the 9-line board with a shared liberty at H2.
 const sample='...WBBBW. ...WB.B.W WWW.WBBBB ..WWWWWWW WWBBBBW.. BBB.BWBWW ..BBWWBBW ..BWWW.BW ..BBW.BBW';
-const ctx={document:{getElementById},sample};
-vm.runInNewContext(readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0]+ `
+const ctx={document:{getElementById,documentElement:{},querySelectorAll:()=>[]},sample};
+vm.runInNewContext(app+ `
 positions[0].board=[...sample.replaceAll(' ','')].map(c=>'.BW'.indexOf(c));
 positions[0].captures=[0,1,0];
 pass();pass();
