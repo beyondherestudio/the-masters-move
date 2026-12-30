@@ -38,6 +38,10 @@ th,td{padding:5px 0;border-bottom:1px solid #43615a;font-size:14px}
 #review div{display:flex;gap:8px;margin-top:10px}
 #finish{background:#efcc92;color:#153530}
 #review small{display:block;margin:8px 0}
+#tools{margin:0 0 12px}
+#tools button{padding:4px 8px}
+#tools [aria-pressed="true"]{background:#efcc92;color:#153530;border-color:#efcc92}
+#sekiHint{display:block;color:#a8eafa;margin-top:6px}
 </style>
 <main>
 <header>✦　BEYOND HERE STUDIO　✦</header>
@@ -47,6 +51,10 @@ th,td{padding:5px 0;border-bottom:1px solid #43615a;font-size:14px}
 <label>โคมิ <input id="komi" type="number" step="0.5" value="5.5" required> แต้ม</label>
 </div>
 <section><span>กระดาน 9 เส้น</span><output id="turn"></output></section>
+<div id="tools" hidden>
+<div style="display:flex;gap:8px"><button id="deadMode">× หมากตาย</button><button id="sekiMode">○ เซกิ (Seki)</button></div>
+<small id="sekiHint"></small>
+</div>
 <svg viewBox="0 0 500 500" aria-label="กระดานฝึกวางหมาก">
 <defs>
 <radialGradient id="black" cx=".34" cy=".23" r=".8"><stop stop-color="#595c5d"/><stop offset=".62" stop-color="#19191a"/><stop offset="1" stop-color="#070805"/></radialGradient>
@@ -59,13 +67,13 @@ th,td{padding:5px 0;border-bottom:1px solid #43615a;font-size:14px}
 <table><thead><tr><th>ฝ่าย</th><th>พื้นที่</th><th id="method"></th><th>โคมิ</th><th>รวม</th></tr></thead><tbody id="rows"></tbody></table>
 <small id="breakdown"></small>
 <div id="review">
-<small>แตะกลุ่มหมากตายเพื่อทำเครื่องหมาย × แล้วแตะพื้นที่เพื่อเว้นเป็นจุดกลาง แตะซ้ำเพื่อยกเลิก</small>
+<small>แตะพื้นที่เพื่อเว้นเป็นจุดกลาง แตะซ้ำเพื่อยกเลิก</small>
 <small>เมื่อแก้หมากตาย ให้เลือกจุดกลางใหม่</small>
 <div><button id="resume">เล่นต่อ</button><button id="finish">ยืนยันผล</button></div>
 </div></div>
 <nav aria-label="ควบคุมเกม"><button id="pass" title="Pass">ผ่าน</button><button id="resign" title="Resign">ยอมแพ้</button><button id="undo">ย้อนตา</button><button id="redo">เดินซ้ำ</button><button id="clearBoard">เริ่มใหม่</button></nav>
 <small id="captures"></small><div role="status" id="notice"></div>
-<footer>Every move begins with a lesson.　·　v0.0.3</footer>
+<footer>Every move begins with a lesson.　·　v0.0.3a</footer>
 </main>
 <script>
 const size = 9, step = 400/(size-1);
@@ -119,7 +127,7 @@ let positions=[emptyPosition()], cursor=0;
 
 // Count on a copy so that review and undo preserve the original position.
 function score(position,rule,komi){
-  const {dead,neutral,captures}=position;
+  const {dead,neutral,captures,seki}=position;
   const board=position.board.slice(), live=[0,0,0], removed=[0,0,0];
   for(const p of dead){
     removed[board[p]]++;
@@ -130,13 +138,17 @@ function score(position,rule,komi){
     if(color){ live[color]++; continue; }
     if(regions[p]) continue;
     const region=new Set([p]), borders=new Set();
+    let touchesSeki=false;
     for(const q of region){
       for(const n of neighbors(q)){
-        if(board[n]) borders.add(board[n]);
+        if(board[n]){
+          borders.add(board[n]);
+          if(rule==='jp' && seki.has(n)) touchesSeki=true;
+        }
         else region.add(n);
       }
     }
-    const side=borders.size===1 && !neutral.has(p) ? [...borders][0] : 0;
+    const side=!touchesSeki && borders.size===1 && !neutral.has(p) ? [...borders][0] : 0;
     area[side]+=region.size;
     for(const n of region){regions[n]=region;owner[n]=side;}
   }
@@ -148,14 +160,17 @@ function score(position,rule,komi){
   return {area,owner,regions,extra,totals,removed,result};
 }
 function mark(position,p){
-  const {board,dead,neutral}=position;
+  const {board,dead,neutral,seki}=position;
   if(board[p]){
-    const remove=dead.has(p);
+    const target=position.sekiMode ? seki : dead;
+    const restore=target.has(p);
+    const boundaryChanged=target===dead || dead.has(p);
     for(const q of groupAt(board,p).stones){
-      if(remove) dead.delete(q); else dead.add(q);
+      dead.delete(q);
+      seki.delete(q);
+      if(!restore) target.add(q);
     }
-    // A changed boundary can join or split regions.
-    neutral.clear();
+    if(boundaryChanged) neutral.clear();
   }else{
     const region=score(position,rule,komi).regions[p];
     const restore=neutral.has(p);
@@ -180,10 +195,19 @@ function drawScore(position){
   byId('summary').hidden=!dead;
   byId('review').hidden=!dead || !!final;
   byId('marks').innerHTML='';
+  byId('tools').hidden=!dead || !!final;
   if(!dead) return;
+  const mode=!!position.sekiMode;
+  byId('sekiMode').hidden=rule!=='jp';
+  byId('sekiMode').ariaPressed=String(mode);
+  byId('deadMode').ariaPressed=String(!mode);
+  byId('sekiHint').textContent=mode
+    ? 'แตะกลุ่มเซกิของทั้งสองฝ่ายทีละกลุ่ม · แตะซ้ำเพื่อยกเลิก'
+    : 'แตะกลุ่มหมากตาย · แตะซ้ำเพื่อยกเลิก';
   const {area,owner,extra,totals,removed,result}=score(position,rule,komi);
   byId('marks').innerHTML=owner.map((color,p)=>{
     const x=coord(p%size),y=coord(Math.floor(p/size));
+    if(position.seki.has(p)) return `<circle cx="${x}" cy="${y}" r="12" stroke="#064863" stroke-width="7" fill="none"/><circle class="seki" cx="${x}" cy="${y}" r="12" stroke="#6ce8ff" stroke-width="4" fill="none"/>`;
     if(dead.has(p)) return `<path d="M${x-11} ${y-11}l22 22m0 -22l-22 22" stroke="#e94929" stroke-width="5"/>`;
     if(!color) return '';
     return `<rect x="${x-6}" y="${y-6}" width="12" height="12" fill="${color===1?'#111':'#fff'}" stroke="#58361a"/>`;
@@ -193,6 +217,7 @@ function drawScore(position){
     `<tr><th>${side(c-1)}</th><td>${area[c]}</td><td>${extra[c]}</td><td>${c===2?komi:0}</td><td>${totals[c]}</td></tr>`
   ).join('');
   byId('breakdown').textContent=`จุดกลาง ${area[0]} · หมากตาย ดำ ${removed[1]} ขาว ${removed[2]}`;
+  if(position.seki.size) byId('breakdown').textContent+=' · เซกิ '+position.seki.size+' เม็ด';
   byId('result').textContent=(final?'ผลการแข่งขัน · ':'ผลเบื้องต้น · ')+result;
 }
 
@@ -243,7 +268,7 @@ function pass(){
   const current=positions[cursor];
   if(current.ended || current.dead || !settingsValid()) return;
   const next={...current,last:null,passed:true};
-  if(current.passed) Object.assign(next,{dead:new Set(),neutral:new Set()});
+  if(current.passed) Object.assign(next,{dead:new Set(),neutral:new Set(),seki:new Set()});
   record(next);
 }
 function resign(){
@@ -273,6 +298,8 @@ byId('rule').onchange=()=>{
   render();
 };
 byId('komi').oninput=()=>{positions.length=1;render()};
+byId('deadMode').onclick=()=>{positions[cursor].sekiMode=false;render()};
+byId('sekiMode').onclick=()=>{positions[cursor].sekiMode=rule==='jp';render()};
 byId('finish').onclick=()=>{
   positions[cursor].final=true;
   render();
