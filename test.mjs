@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 const translations=readFileSync('locales.js','utf8');
-const app=translations+'\n'+readFileSync('index.html','utf8').split('<script>')[1].split('</script>')[0];
+const app=[translations,...['rules.js','scoring.js','app.js'].map(file=>readFileSync(file,'utf8'))].join('\n');
 const dict=vm.runInNewContext(translations+'\nmessages');
 assert.equal(Object.keys(dict).length,5);
 for (const locale of Object.values(dict)) {
@@ -143,7 +143,8 @@ assert.equal(jp().extra[2],9);
 elements.sekiMode.onclick();
 play(at('E1'));
 assert.equal(jp().extra[2],0);
-assert.equal(jp().result,'ขาวชนะ 8.5 แต้ม');
+assert.equal(jp().diff,-8.5);
+assert.match(elements.result.textContent,/ขาวชนะ 8.5 แต้ม/);
 console.log('Board, scoring and seki tests passed');
 const Clock=vm.runInNewContext(readFileSync('clock.js','utf8')+'\nMatchClock');
 const create=mode=>new Clock({mode,main:1000,period:500,quota:3,increment:200},0);

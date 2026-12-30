@@ -3,25 +3,25 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
-  test:
+  engine:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: node test_rules.mjs
       - run: node test.mjs
       - run: node test_ai.mjs
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
       - run: python -m pip install playwright
       - run: python -m playwright install --with-deps chromium
-      - run: python test_board.py
-      - run: python test_jump.py
-      - run: python test_sgf.py
-      - run: python test_ai.py
-      - name: Check preview against shared tests and move navigation
+      - name: Test both entry points with the same browser suite
         run: |
-          cp test.mjs test_board.py dev/
-          cd dev
-          node test.mjs
-          node test_ai.mjs
-          python test_ai.py
-          python test_board.py
-          python test_jump.py
-          python test_sgf.py
+          cp test_*.py dev/
+          for site in . dev; do
+            python "$site/test_board.py"
+            python "$site/test_jump.py"
+            python "$site/test_sgf.py"
+            python "$site/test_ai.py"
+          done

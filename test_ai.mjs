@@ -1,9 +1,8 @@
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
-const html=readFileSync('index.html','utf8');
-const rules=html.slice(html.indexOf('function neighbors'),html.indexOf('let positions='));
-const {basicMove,emptyPosition,move}=vm.runInNewContext(rules+readFileSync('basic-ai.js','utf8')+'\n({basicMove,emptyPosition,move})');
+const rules=readFileSync(new URL('rules.js',import.meta.url),'utf8')+'\n';
+const {basicMove,emptyPosition,move,passPosition}=vm.runInNewContext(rules+readFileSync('basic-ai.js','utf8')+'\n({basicMove,emptyPosition,move,passPosition})');
 const board=()=>emptyPosition(9);
 function choice(black,white,next=1){
   const pos=board();
@@ -26,7 +25,7 @@ for(let game=0;game<30;game++){
     const next=basicMove(history,random);
     if(!next && cur.passed) break;
     if(next) assert.deepEqual(next,move(cur,history.at(-2),next.last,color));
-    history.push({...next||{...cur,passed:true},next:3-color});
+    history.push(next || passPosition(cur));
   }
   assert.ok(history.length<=300,'failed to reach two passes');
   max=Math.max(max,history.length);

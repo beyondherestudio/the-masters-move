@@ -79,10 +79,10 @@ function readSGF(text){
     if(value){
       if(value.length!==1 || list.length>3000) fail();
       const color=node.B?1:2, cur=list.at(-1), s=value[0];
-      const next=s===''||s==='tt'?{board:cur.board,captures:cur.captures,last:null,passed:true}
+      const next=s===''||s==='tt'?passPosition(cur,color,{review:false})
         :move(cur,list.at(-2),point(s),color);
       if(next.error) throw Error('badMove '+list.length);
-      list.push({...next,played:color,next:3-color});
+      list.push(next);
     }
     if(node.C) list.at(-1).comment=[list.at(-1).comment,node.C[0]].filter(Boolean).join('\n');
   }
@@ -101,7 +101,7 @@ function writeSGF(list,rule,komi){
   if(first.next===2) out+='PL[W]';
   if(end.ended) out+='RE['+(end.ended.loser?'B':'W')+'+'+(end.ended.reason==='timeout'?'T':'R')+']';
   else if(end.final){
-    const {totals}=score(end,rule,komi), margin=totals[1]-totals[2];
+    const {diff:margin}=score(end,rule,komi);
     out+='RE['+(margin===0?'0':(margin>0?'B+':'W+')+Math.abs(margin))+']';
   }
   for(const [i,pos] of list.entries()){

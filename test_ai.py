@@ -24,7 +24,10 @@ with sync_playwright() as p:
         page.get_by_role('button',name='E5',exact=True).press('Enter')
         page.get_by_role('button',name='D4',exact=True).press('Enter')
         assert turn()==1 and page.is_disabled('#pass')
-        page.clock.fast_forward(600)
+        page.clock.fast_forward(300)
+        page.select_option('#language','en')
+        page.clock.fast_forward(250)
+        page.select_option('#language','th')
         assert turn()==2 and page.is_enabled('#pass')
         click('undo')
         assert turn()==0
