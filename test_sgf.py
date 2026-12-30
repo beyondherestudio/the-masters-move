@@ -58,6 +58,12 @@ with sync_playwright() as p:
         assert b';W[ee]' in edited and b'B[dd]' not in edited
         load(edited)
         assert page.locator('#stones g').count()==5
+        # Use a fresh browser context for the second batch of downloads.
+        page.close()
+        page=browser.new_page(viewport=dict(width=width,height=800))
+        page.on("pageerror",lambda e:errors.append(e))
+        page.on("dialog",lambda d:d.accept())
+        page.goto(Path(__file__).with_name("index.html").resolve().as_uri()+"?lang=en")
         # Replay beyond move 86, check a capture at the bottom-right corner.
         moves=''.join(';'+'BW'[i%2]+'['+chr(97+2*(i%9))+chr(97+2*(i//9))+']' for i in range(90))
         full=('(;FF[4]SZ[19]'+moves+')').encode()
