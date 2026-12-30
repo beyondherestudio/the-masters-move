@@ -15,7 +15,15 @@ svg{display:block;width:100%;background:repeating-linear-gradient(91deg,#9652120
 .hit:focus-visible,.hit:hover{fill:#fff5;outline:none}
 button{background:#20443f;color:inherit;border:1px solid #749089;border-radius:8px;font:inherit;min-height:44px;flex:1;cursor:pointer}
 button:disabled{opacity:.46}
-nav{margin:23px 0 13px}
+nav{margin:21px 0 12px;display:grid;grid-template-columns:repeat(5,1fr)}
+#pass{background:#efcc92;color:#153530;border-color:#efcc92}
+#resign{color:#ffcdc1;border-color:#ba867a}
+#notice{color:#efcc92;margin-top:4px}
+@media(max-width:520px){
+  nav{grid-template-columns:repeat(6,1fr)}
+  nav button{grid-column:span 2}
+  #pass,#resign{grid-column:span 3}
+}
 small{color:#ccdad4}
 footer{margin-top:18px;letter-spacing:1px}
 </style>
@@ -30,9 +38,9 @@ footer{margin-top:18px;letter-spacing:1px}
 </defs>
 <g id="grid"></g><g id="stones" pointer-events="none"></g><g id="targets"></g>
 </svg>
-<nav><button id="undo">ย้อนตา</button><button id="redo">เดินซ้ำ</button><button id="clearBoard">เริ่มใหม่</button></nav>
+<nav aria-label="ควบคุมเกม"><button id="pass" title="Pass">ผ่าน</button><button id="resign" title="Resign">ยอมแพ้</button><button id="undo">ย้อนตา</button><button id="redo">เดินซ้ำ</button><button id="clearBoard">เริ่มใหม่</button></nav>
 <small id="captures"></small><div role="status" id="notice"></div>
-<footer>Every move begins with a lesson.　·　v0.0.2a</footer>
+<footer>Every move begins with a lesson.　·　v0.0.2b</footer>
 </main>
 <script>
 const size = 9, step = 400/(size-1);
@@ -101,8 +109,9 @@ function drawBoard(){
   byId('targets').innerHTML=targets;
 }
 function render(){
-  const {board,captures,last}=positions[cursor];
-  byId('notice').textContent='';
+  const {board,captures,last,passed,ended}=positions[cursor];
+  byId('pass').disabled=byId('resign').disabled=Boolean(ended);
+  byId('notice').textContent=ended || (passed ? side(cursor-1)+'ผ่าน' : '');
   byId('captures').textContent=`ดำกินได้ ${captures[1]} เม็ด　·　ขาวกินได้ ${captures[2]} เม็ด`;
   byId('stones').innerHTML=board.map((stone,point)=>{
     if(!stone) return '';
@@ -110,11 +119,32 @@ function render(){
     const color=stone===2?'white':'black';
     return `<g transform="translate(${x} ${y})"><circle cy="2" r="23" fill="#3215"/><circle r="23" fill="url(#${color})"/>${point===last?'<circle r="9" stroke="#dc633d" stroke-width="4" fill="none"/>':''}</g>`;
   }).join('');
-  byId('turn').textContent=`ตาที่ ${cursor+1} · ${cursor%2?'ขาว':'ดำ'}`;
+  byId('turn').textContent=ended ? 'จบเกม' : `ตาที่ ${cursor+1} · ${side(cursor)}`;
   byId('undo').disabled=byId('clearBoard').disabled=!cursor;
   byId('redo').disabled=cursor===positions.length-1;
 }
+function side(turn){
+  return turn%2 ? 'ขาว' : 'ดำ';
+}
+function record(next){
+  positions.length=cursor+1;
+  positions.push(next);
+  cursor++;
+  render();
+}
+function pass(){
+  const current=positions[cursor];
+  if(current.ended) return;
+  record({...current,last:null,passed:true,
+    ended:current.passed ? 'ทั้งสองฝ่ายผ่านติดต่อกัน · ยังไม่มีระบบนับคะแนน' : ''});
+}
+function resign(){
+  const current=positions[cursor];
+  if(current.ended || !confirm('ยืนยันให้'+side(cursor)+'ยอมแพ้หรือไม่?')) return;
+  record({...current,ended:side(cursor)+'ยอมแพ้ · '+side(cursor+1)+'ชนะ'});
+}
 function play(event){
+  if(positions[cursor].ended) return;
   const point=Number(event.target.dataset.point);
   if(!Number.isInteger(point)||point<0||point>=size*size) return;
   const next=move(positions[cursor],positions[cursor-1],point,cursor%2+1);
@@ -122,12 +152,11 @@ function play(event){
     byId('notice').textContent=next.error;
     return;
   }
-  positions.length=cursor+1;
-  positions.push(next);
-  cursor++;
-  render();
+  record(next);
 }
 drawBoard();
+byId('pass').onclick=pass;
+byId('resign').onclick=resign;
 byId('targets').onclick=play;
 byId('targets').onkeydown=e=>{
   if(['Enter',' '].includes(e.key)){e.preventDefault();play(e)}

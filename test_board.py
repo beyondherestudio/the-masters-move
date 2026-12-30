@@ -54,4 +54,21 @@ with sync_playwright() as p:
         assert page.inner_text('#notice')=='ติดกฎ Kō (劫; โค) ต้องเดินที่อื่นก่อนจับกินคืน'
         assert page.inner_text('#turn')=='ตาที่ 21 · ดำ'
         assert not errors
+        page.tap('#pass')
+        assert page.inner_text('#notice')=='ดำผ่าน'
+        assert page.inner_text('#turn')=='ตาที่ 22 · ขาว'
+        page.tap('#pass')
+        assert page.inner_text('#turn')=='จบเกม'
+        assert page.is_disabled('#pass') and page.is_disabled('#resign')
+        page.get_by_role('button',name='A1',exact=True).tap()
+        assert page.inner_text('#turn')=='จบเกม'
+        page.tap('#undo')
+        page.once('dialog',lambda d:d.dismiss())
+        page.tap('#resign')
+        assert page.inner_text('#turn')=='ตาที่ 22 · ขาว'
+        page.once('dialog',lambda d:d.accept())
+        page.tap('#resign')
+        assert page.inner_text('#notice')=='ขาวยอมแพ้ · ดำชนะ'
+        assert page.evaluate('document.body.scrollWidth<=innerWidth')
+        assert not errors
     browser.close()
