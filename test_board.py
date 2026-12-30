@@ -101,7 +101,7 @@ with sync_playwright() as p:
         assert not errors
         assert page.is_hidden('#sekiMode')
         page.reload()
-        for name in 'E1 H1 F1 J2 G1 D1 E2 D2 G2 E3 F3 F4 G3 G4 H3 H4 J3 J4'.split():
+        for name in 'E1 H1 F1 J2 G1 D1 E2 D2 G2 E3 F3 F4 G3 G4 H3 H4 J3 J4 A9 B9'.split():
             page.get_by_role('button',name=name,exact=True).tap()
         page.tap('#pass')
         page.tap('#pass')
