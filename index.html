@@ -31,23 +31,67 @@ footer{margin-top:18px;letter-spacing:1px}
 <g id="grid"></g><g id="stones" pointer-events="none"></g><g id="targets"></g>
 </svg>
 <nav><button id="undo">ย้อนตา</button><button id="redo">เดินซ้ำ</button><button id="clearBoard">เริ่มใหม่</button></nav>
-<small>ทดลองวางหมากสลับสี · ยังไม่มีระบบจับกิน</small>
-<footer>Every move begins with a lesson.　·　v0.0.1</footer>
+<small id="captures"></small><div role="status" id="notice"></div>
+<footer>Every move begins with a lesson.　·　v0.0.2</footer>
 </main>
 <script>
 const size = 9, step = 400/(size-1);
 const coord = i => 50+i*step;
 const byId = id => document.getElementById(id);
 const letters = 'ABCDEFGHJKLMNOPQRST';
-let moves = [], cursor = 0;
+function neighbors(p){
+  const result=[];
+  if(p%size>0) result.push(p-1);
+  if(p%size<size-1) result.push(p+1);
+  if(p>=size) result.push(p-size);
+  if(p<size*(size-1)) result.push(p+size);
+  return result;
+}
+
+function groupAt(board,start){
+  const stones=new Set([start]), liberties=new Set();
+  for(const p of stones){
+    for(const q of neighbors(p)){
+      if(!board[q]) liberties.add(q);
+      else if(board[q]===board[start]) stones.add(q);
+    }
+  }
+  return {stones,liberties};
+}
+
+function emptyPosition(){
+  return {board:Array(size*size).fill(0),captures:[0,0,0],last:null};
+}
+
+// Resolve enemy captures before checking the new group's liberties.
+function move(current,previous,point,color){
+  if(current.board[point]) return {error:'จุดนี้มีหมากอยู่แล้ว'};
+  const board=current.board.slice(), captures=current.captures.slice();
+  board[point]=color;
+  for(const q of neighbors(point)){
+    if(board[q]!==3-color) continue;
+    const group=groupAt(board,q);
+    if(group.liberties.size===0){
+      for(const p of group.stones) board[p]=0;
+      captures[color]+=group.stones.size;
+    }
+  }
+  if(!groupAt(board,point).liberties.size)
+    return {error:'เดินไม่ได้ เพราะหมากของตัวเองจะหมดลมหายใจ'};
+  if(previous && board.every((v,i)=>v===previous.board[i]))
+    return {error:'ติดกฎโค ต้องเดินที่อื่นก่อนจับคืน'};
+  return {board,captures,last:point};
+}
+let positions=[emptyPosition()], cursor=0;
+
 function drawBoard(){
   let grid='', targets='';
   for(let i=0;i<size;i++){
     const x=coord(i);
     grid += `<path d="M50 ${x}H450 M${x} 50V450" stroke="#563211" stroke-width="1.4"/>
-    <g font-size="16" text-anchor="middle" fill="#57361b"><text x="${x}" y="27">${letters[i]}</text><text x="20" y="${x+5}">${size-i}</text></g>`;
+    <g font-size="16" text-anchor="middle" fill="#57361b"><text x="${x}" y="27">${letters[i]}</text><text x="20" y="${x+5}">${i+1}</text></g>`;
     for(let j=0;j<size;j++){
-      const y=coord(j), name=letters[i]+(size-j);
+      const y=coord(j), name=letters[i]+(j+1);
       if(([2,6].includes(i)&&[2,6].includes(j))||(i===4&&j===4))
         grid+=`<circle cx="${x}" cy="${y}" r="4" fill="#46260e"/>`;
       targets+=`<rect class="hit" tabindex="0" role="button" aria-label="${name}" x="${x-step/2}" y="${y-step/2}" width="${step}" height="${step}" data-point="${i+j*size}"/>`;
@@ -57,20 +101,29 @@ function drawBoard(){
   byId('targets').innerHTML=targets;
 }
 function render(){
-  byId('stones').innerHTML=moves.slice(0,cursor).map((point,k)=>{
+  const {board,captures,last}=positions[cursor];
+  byId('notice').textContent='';
+  byId('captures').textContent=`ดำกินได้ ${captures[1]} เม็ด　·　ขาวกินได้ ${captures[2]} เม็ด`;
+  byId('stones').innerHTML=board.map((stone,point)=>{
+    if(!stone) return '';
     const x=coord(point%size), y=coord(Math.floor(point/size));
-    const color=k%2?'white':'black';
-    return `<g transform="translate(${x} ${y})"><circle cy="2" r="23" fill="#3215"/><circle r="23" fill="url(#${color})"/>${k===cursor-1?'<circle r="9" stroke="#dc633d" stroke-width="4" fill="none"/>':''}</g>`;
+    const color=stone===2?'white':'black';
+    return `<g transform="translate(${x} ${y})"><circle cy="2" r="23" fill="#3215"/><circle r="23" fill="url(#${color})"/>${point===last?'<circle r="9" stroke="#dc633d" stroke-width="4" fill="none"/>':''}</g>`;
   }).join('');
-  byId('turn').textContent=cursor===size*size?'เต็มกระดาน':`ตาที่ ${cursor+1} · ${cursor%2?'ขาว':'ดำ'}`;
+  byId('turn').textContent=`ตาที่ ${cursor+1} · ${cursor%2?'ขาว':'ดำ'}`;
   byId('undo').disabled=byId('clearBoard').disabled=!cursor;
-  byId('redo').disabled=cursor===moves.length;
+  byId('redo').disabled=cursor===positions.length-1;
 }
 function play(event){
   const point=Number(event.target.dataset.point);
-  if(!Number.isInteger(point)||moves.slice(0,cursor).includes(point)) return;
-  moves.length=cursor;
-  moves.push(point);
+  if(!Number.isInteger(point)||point<0||point>=size*size) return;
+  const next=move(positions[cursor],positions[cursor-1],point,cursor%2+1);
+  if(next.error){
+    byId('notice').textContent=next.error;
+    return;
+  }
+  positions.length=cursor+1;
+  positions.push(next);
   cursor++;
   render();
 }
@@ -82,7 +135,7 @@ byId('targets').onkeydown=e=>{
 byId('undo').onclick=()=>{cursor--;render()};
 byId('redo').onclick=()=>{cursor++;render()};
 byId('clearBoard').onclick=()=>{
-  if(confirm('ล้างหมากทั้งหมดแล้วเริ่มใหม่ไหม?')){moves=[];cursor=0;render()}
+  if(confirm('ล้างหมากทั้งหมดแล้วเริ่มใหม่ไหม?')){positions=[emptyPosition()];cursor=0;render()}
 };
 render();
 </script>

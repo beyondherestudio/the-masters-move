@@ -26,4 +26,25 @@ with sync_playwright() as p:
         assert page.locator('#stones g').count()==0
         assert not errors
         print(width,'passed')
+        # Reconstruct the reported board before White D1 (formerly D9).
+        black='C1 E1 F1 B2 D2 E2 E3 G3 B4 C4 D4 H4 F5 G5 A7 C7 D7 F7 G7 H7 B8 E8'.split()
+        white='G1 C2 F2 B3 C3 D3 F3 E4 F4 G4 B5 H5 B6 C6 D6 E6 F6 G6 H6 B7 E7 D1'.split()
+        assert page.locator('#grid text[x="20"]').all_text_contents()==list('123456789')
+        for b,w in zip(black,white,strict=True):
+            page.get_by_role('button',name=b,exact=True).tap()
+            if w=='D1':
+                assert page.locator('#stones g').count()==43
+            page.get_by_role('button',name=w,exact=True).tap()
+        assert page.locator('#stones g').count()==39
+        assert 'ขาวกินได้ 5 เม็ด' in page.inner_text('#captures')
+        for name in ('D2','E2','E3','E1','F1'):
+            x=50+50*'ABCDEFGHJ'.index(name[0])
+            y=50*int(name[1])
+            assert not page.locator(f'#stones g[transform="translate({x} {y})"]').count()
+        page.click('#undo')
+        assert page.locator('#stones g').count()==43
+        assert 'ขาวกินได้ 0 เม็ด' in page.inner_text('#captures')
+        page.click('#redo')
+        assert page.locator('#stones g').count()==39
+        assert not errors
     browser.close()

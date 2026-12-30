@@ -22,6 +22,24 @@ assert.equal(redo.disabled,true);
 assert.doesNotMatch(stones.innerHTML,/translate\(250 250\)/);
 assert.equal(stones.innerHTML.match(/stroke-width/g).length,1);
 clearBoard.onclick();
-for(let i=0;i<81;i++) play(i);
-assert.equal(turn.textContent,'เต็มกระดาน');
+const at=name=>'ABCDEFGHJ'.indexOf(name[0])+9*(Number(name[1])-1);
+const line=s=>s.split(' ').forEach(name=>play(at(name)));
+const count=()=> (stones.innerHTML.match(/<g transform/g)||[]).length;
+// Corner capture and simple ko, followed by a threat and response.
+line('B1 A1 A2');
+assert.equal(count(),2);
+assert.match(elements.captures.textContent,/ดำกินได้ 1/);
+play(0);
+assert.match(elements.notice.textContent,/ลมหายใจ/);
+clearBoard.onclick();
+line('B2 C2 D2 B3 C1 D3 J9 C4 C3');
+play(at('C2'));
+assert.match(elements.notice.textContent,/โค/);
+line('J8 H9 C2');
+assert.match(elements.captures.textContent,/ขาวกินได้ 1/);
+clearBoard.onclick();
+// Two disconnected corners captured in one move
+line('A2 A1 C2 C1 D1 J9 B1');
+assert.match(elements.captures.textContent,/ดำกินได้ 2/);
+clearBoard.onclick();
 console.log('Board logic passed');
