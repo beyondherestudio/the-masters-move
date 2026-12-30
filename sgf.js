@@ -1,0 +1,110 @@
+// SGF FF[4]. Parse the entire tree for syntax, replay only its first line.
+function readSGF(text){
+  let i=0, branches=false, count=0;
+  const line=[];
+  const fail=()=>{throw Error('badFile')};
+  function peek(){while(i<text.length && /\s/.test(text[i])) i++;return text[i]}
+  function tree(main,depth){
+    if(depth>128 || peek()!=='(') fail();
+    i++;
+    if(peek()!==';') fail();
+    while(peek()===';'){
+      i++;
+      if(++count>10000) fail();
+      const node=Object.create(null);
+      while(/[A-Z]/.test(peek()||'')){
+        const start=i;
+        while(/[A-Z]/.test(text[i]||'')) i++;
+        const key=text.slice(start,i);
+        if(node[key] || peek()!=='[') fail();
+        node[key]=[];
+        while(peek()==='['){
+          let v='';
+          i++;
+          while(i<text.length && text[i]!==']'){
+            if(text[i]==='\\'){
+              i++;
+              if(text[i]==='\n'){i++;continue}
+            }
+            v+=text[i++];
+          }
+          if(text[i++]!==']') fail();
+          node[key].push(v);
+        }
+      }
+      if(main) line.push(node);
+    }
+    let first=true;
+    while(peek()==='('){
+      if(!first) branches=true;
+      tree(main && first,depth+1);
+      first=false;
+    }
+    if(peek()!==')') fail();
+    i++;
+  }
+  tree(true,0);
+  if(peek()) fail();
+  const root=line[0];
+  if(root.GM && root.GM[0]!=='1') fail();
+  if(root.SZ?.[0]!=='9') throw Error('onlyNine');
+  const rules=root.RU?.[0]||'Japanese';
+  const rule=/chinese|china|中国|中國/i.test(rules)?'cn':'jp';
+  const komi=Number(root.KM?.[0]??0);
+  if(!Number.isFinite(komi) || Math.abs(komi)>1000) fail();
+  function point(s){
+    if(!/^[a-i]{2}$/.test(s)) fail();
+    return s.charCodeAt(0)-97+9*(s.charCodeAt(1)-97);
+  }
+  const initial=emptyPosition(), list=[initial];
+  for(const key of ['AB','AW','AE']){
+    for(const s of root[key]||[]){
+      const parts=s.split(':');
+      if(parts.length>2) fail();
+      const a=point(parts[0]),b=point(parts[1]??parts[0]);
+      if(a>b || a%9>b%9) fail();
+      for(let r=a;r<=b;r+=9) for(let p=r;p<=r+b%9-a%9;p++){
+        if(initial.board[p]) fail();
+        initial.board[p]=key==='AB'?1:key==='AW'?2:0;
+      }
+    }
+  }
+  initial.next=root.PL?.[0]==='W'||(!root.PL && Number(root.HA?.[0])>=2)?2:1;
+  for(const node of line){
+    if(node!==root && (node.AB||node.AW||node.AE||node.PL)) fail();
+    if(node.W && node.B) fail();
+    const value=node.B||node.W;
+    if(value){
+      if(value.length!==1 || list.length>3000) fail();
+      const color=node.B?1:2, cur=list.at(-1), s=value[0];
+      const next=s===''||s==='tt'?{board:cur.board,captures:cur.captures,last:null,passed:true}
+        :move(cur,list.at(-2),point(s),color);
+      if(next.error) throw Error('badMove '+list.length);
+      list.push({...next,played:color,next:3-color});
+    }
+    if(node.C) list.at(-1).comment=[list.at(-1).comment,node.C[0]].filter(Boolean).join('\n');
+  }
+  return {list,rule,komi,branches,result:root.RE?.[0]||'',rules};
+}
+
+function writeSGF(list,rule,komi){
+  const xy=p=>String.fromCharCode(97+p%9,97+Math.floor(p/9));
+  const first=list[0], end=list.at(-1);
+  let out='(;GM[1]FF[4]CA[UTF-8]SZ[9]RU['+(rule==='cn'?'Chinese':'Japanese')+']KM['+komi+']';
+  for(const color of [1,2]){
+    const setup=first.board.map((c,p)=>c===color?'['+xy(p)+']':'').join('');
+    if(setup) out+=(color===1?'AB':'AW')+setup;
+  }
+  if(first.next===2) out+='PL[W]';
+  if(end.ended) out+='RE['+(end.ended.loser?'B':'W')+'+'+(end.ended.reason==='timeout'?'T':'R')+']';
+  else if(end.final){
+    const {totals}=score(end,rule,komi), margin=totals[1]-totals[2];
+    out+='RE['+(margin===0?'0':(margin>0?'B+':'W+')+Math.abs(margin))+']';
+  }
+  for(const [i,pos] of list.entries()){
+    if(pos.ended?.reason==='resigned') break;
+    if(i) out+=';'+(pos.played===2?'W':'B')+'['+(pos.passed?'':xy(pos.last))+']';
+    if(pos.comment) out+='C['+pos.comment.replace(/[\\\]]/g,'\\$&')+']';
+  }
+  return out+')';
+}

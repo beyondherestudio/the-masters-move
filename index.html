@@ -58,6 +58,21 @@ html:lang(ko){word-break:keep-all}
 #turn{text-align:right}
 button,th,td,#clocks div{min-width:0;overflow-wrap:anywhere}
 @media(max-width:420px){th,td{font-size:12px}nav button{font-size:14px}}
+
+#jump{margin:14px auto 8px;padding:10px;border-radius:10px;background:#193d38}
+#jump .line{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}
+#jump button{flex:0 1 auto;min-width:60px;padding:6px 12px}
+#jump input{font-size:16px;min-height:44px;width:72px;text-align:center}
+#jump button[type=submit]{background:#efcc92;color:#153530}
+#jump label{color:#efcc92}
+#jumpError{color:#ffb6ac}
+#jumpHint{display:block;margin-top:5px}
+#turn{font-variant-numeric:tabular-nums}
+#files{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 6px}
+#files button{flex:1 1 95px;font-size:14px}
+#fileInfo,#comment,#fileError{display:block;overflow-wrap:anywhere;color:#efcc92}
+#comment{white-space:pre-wrap;max-height:8em;overflow:auto;color:#fff5dc}
+#fileError{color:#ffb6ac}
 </style>
 <main>
 <header>✦　BEYOND HERE STUDIO　✦</header>
@@ -117,11 +132,32 @@ button,th,td,#clocks div{min-width:0;overflow-wrap:anywhere}
 <div><button id="resume" data-t="resume">เล่นต่อ</button><button id="finish" data-t="finish">ยืนยันผล</button></div>
 </div></div>
 <nav data-label="controls" aria-label="ควบคุมเกม"><button id="pass" data-t="pass">ผ่าน</button><button id="resign" data-t="resign">ยอมแพ้</button><button id="undo" data-t="undo">ย้อนตา</button><button id="redo" data-t="redo">เดินซ้ำ</button><button id="clearBoard" data-t="reset">เริ่มใหม่</button></nav>
+<form id="jump" novalidate>
+  <div class="line">
+    <label for="moveNumber" data-t="goMove"></label>
+    <input id="moveNumber" type="text" inputmode="numeric" autocomplete="off" aria-describedby="jumpHint jumpError">
+    <button id="jumpOK" type="submit" data-t="ok"></button>
+    <button id="latest" type="button" data-t="latest"></button>
+  </div>
+  <small id="jumpHint"></small>
+  <div id="jumpError" role="alert"></div>
+</form>
 <small id="captures"></small><div role="status" id="notice"></div>
-<footer>Every move begins with a lesson.　·　v0.0.5a</footer>
+<div id="files">
+<input type="file" hidden id="file" accept=".sgf,application/x-go-sgf">
+<button id="openFile" data-t="openFile"></button>
+<button id="saveFile"></button>
+<button id="fork" data-t="fork"></button>
+<button id="restore" data-t="restore" hidden></button>
+</div>
+<small id="fileInfo" role="status"></small>
+<small id="comment"></small>
+<small id="fileError" role="alert"></small>
+<footer>Every move begins with a lesson.　·　v0.0.6</footer>
 </main>
 <script src="clock.js?v=0.0.4"></script>
-<script src="locales.js?v=0.0.5"></script>
+<script src="locales.js?v=0.0.6"></script>
+<script src="sgf.js?v=0.0.6"></script>
 <script>
 const size = 9, step = 400/(size-1);
 const coord = i => 50+i*step;
@@ -386,6 +422,131 @@ byId('setup').onsubmit=e=>{
   render();
 };
 
+// A resignation is a terminal event, not a move. A pass counts as one move.
+let browsing=false;
+// Keep the source line untouched while working on a separate branch.
+let imported=null, original=null, loading=false;
+function showRecord(){
+  const locked=!canReview(), readOnly=!!imported;
+  byId('openFile').disabled=locked || loading;
+  byId('saveFile').disabled=!imported && positions.length===1 && !original && !positions[0].ended;
+  byId('fork').hidden=!!original;
+  byId('fork').disabled=locked || (!imported && positions.length===1 && !positions[0].ended);
+  byId('restore').hidden=!original;
+  byId('saveFile').textContent=t(readOnly?'saveSource':original?'saveCopy':'saveFile');
+  byId('fileInfo').textContent=readOnly?[t('source'),imported.rules,imported.result,imported.branches?t('mainLine'):''].filter(Boolean).join(' · ')
+    :original?t('copyInfo',original.at):'';
+  byId('comment').textContent=positions[cursor].comment||'';
+  if(readOnly || original){
+    mode.disabled=byId('rule').disabled=byId('komi').disabled=true;
+    byId('clearBoard').disabled=false;
+  }
+  if(readOnly){
+    byId('pass').disabled=byId('resign').disabled=true;
+    byId('turn').textContent=t('viewing',cursor,lastMove());
+  }
+}
+function loadLine(list,at,source,r,k){
+  stopTimer();
+  clock=null;
+  mode.value='none';
+  byId('setup').hidden=true;
+  rule=byId('rule').value=r;
+  komi=k;
+  byId('komi').value=String(k);
+  imported=source;
+  positions=list;
+  seek(at);
+}
+byId('openFile').onclick=()=>byId('file').click();
+byId('file').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file || loading || !canReview()) return;
+  loading=true;
+  byId("openFile").disabled=true;
+  byId('fileError').textContent='';
+  try{
+    if(file.size>2*1024*1024) throw Error('large');
+    const data=readSGF((await file.text()).replace(/\r\n?/g,'\n'));
+    if(!canReview() || ((positions.length>1 || imported || original || clock) && !confirm(t('replace')))) return;
+    original=null;
+    loadLine(data.list,data.list.length-1,{...data,file},data.rule,data.komi);
+  }catch(err){
+    const [key,n]=err.message.split(' ');
+    byId('fileError').textContent=t(['large','badMove','onlyNine'].includes(key)?key:'badFile',n);
+  }finally{loading=false;showRecord()}
+};
+byId('saveFile').onclick=()=>{
+  const file=imported?.file || new Blob([writeSGF(browsing?positions:positions.slice(0,cursor+1),rule,komi)],{type:'application/x-go-sgf'});
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(file);
+  link.download='masters-move-'+(original?'copy-':imported?'original-':'')+Date.now()+'.sgf';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+};
+byId('fork').onclick=()=>{
+  if(!canReview() || original) return;
+  const at=Math.min(cursor,lastMove());
+  original={positions,cursor,imported,at,rule,komi,clock,mode:mode.value};
+  const copy=structuredClone(positions.slice(0,at+1));
+  const end=copy.at(-1);
+  for(const key of ['ended','dead','neutral','seki','sekiMode','final']) delete end[key];
+  loadLine(copy,at,null,rule,komi);
+};
+byId('restore').onclick=()=>{
+  if(!original || !confirm(t('discard'))) return;
+  const src=original;
+  original=null;
+  loadLine(src.positions,src.cursor,src.imported,src.rule,src.komi);
+  clock=src.clock;
+  mode.value=src.mode;
+  render();
+};
+
+function lastMove(){
+  const last=positions.length-1;
+  return last-(positions[last].ended?.reason==='resigned'?1:0);
+}
+function canReview(){
+  const end=positions[positions.length-1];
+  return !clock || !!end.ended || !!end.final;
+}
+function seek(index){
+  if(!canReview()) return;
+  cursor=index;
+  browsing=cursor<positions.length-1;
+  render();
+}
+byId('moveNumber').onfocus=e=>e.target.select();
+byId('jump').onsubmit=e=>{
+  e.preventDefault();
+  if(!canReview()) return;
+  const raw=byId('moveNumber').value.trim();
+  if(!/^[0-9]+$/.test(raw) || Number(raw)>lastMove()){
+    byId('jumpError').textContent=t('range',lastMove());
+    return;
+  }
+  seek(Number(raw));
+};
+byId('latest').onclick=()=>seek(positions.length-1);
+function renderJump(){
+  const locked=!canReview(), max=lastMove(), n=Math.min(cursor,max);
+  byId('jumpError').textContent='';
+  byId('moveNumber').value=String(n);
+  byId('moveNumber').disabled=byId('jumpOK').disabled=locked || positions.length===1;
+  byId('latest').disabled=locked || cursor===positions.length-1;
+  byId('jumpHint').textContent=locked ? t('afterGame') : t('viewing',n,max)+' · 0 = '+t('initial');
+  if(browsing){
+    byId('turn').textContent=n?t('viewing',n,max):t('initial');
+    byId('clocks').hidden=true;
+    byId('pass').disabled=byId('resign').disabled=true;
+    byId('clearBoard').disabled=false;
+    byId('undo').disabled=!cursor;
+    byId('redo').disabled=false;
+    mode.disabled=byId('rule').disabled=byId('komi').disabled=true;
+  }
+}
 function render(keepWarning=false){
   if(!keepWarning) warning='';
   const current=positions[cursor];
@@ -396,7 +557,7 @@ function render(keepWarning=false){
   drawScore(current);
   byId('pass').disabled=byId('resign').disabled=Boolean(ended || dead || waiting);
   byId('notice').textContent=ended ? t(ended.reason,side(ended.loser),side(1-ended.loser))
-    : warning ? t(warning) : passed && !dead ? t('passed',side(cursor-1)) : '';
+    : warning ? t(warning) : passed && !dead ? t('passed',side((current.played||1)-1)) : '';
   byId('captures').textContent=t('captures',captures[1],captures[2]);
   byId('stones').innerHTML=board.map((stone,point)=>{
     if(!stone) return '';
@@ -404,10 +565,12 @@ function render(keepWarning=false){
     const color=stone===2?'white':'black';
     return `<g transform="translate(${x} ${y})"><circle cy="2" r="23" fill="#3215"/><circle r="23" fill="url(#${color})"/>${point===last?'<circle r="9" stroke="#dc633d" stroke-width="4" fill="none"/>':''}</g>`;
   }).join('');
-  byId('turn').textContent=waiting ? t('waiting') : dead && !final ? t('review') : ended || final ? t('end') : t('turn',cursor+1,side(cursor));
+  byId('turn').textContent=waiting ? t('waiting') : dead && !final ? t('review') : ended || final ? t('end') : t('turn',cursor+1,side((positions[cursor].next||1)-1));
   byId('undo').disabled=!!clock || !cursor;
   byId('clearBoard').disabled=!cursor && !clock;
   byId('redo').disabled=!!clock || cursor===positions.length-1;
+  renderJump();
+  showRecord();
 }
 function side(turn){
   return t(turn%2?'white':'black');
@@ -423,12 +586,18 @@ function record(next){
       stopTimer();
     }
   }
+  if(!next.ended){
+    next.played=positions[cursor].next||1;
+    next.next=3-next.played;
+    delete next.comment;
+  }
   positions.length=cursor+1;
   positions.push(next);
   cursor++;
   render();
 }
 function pass(){
+  if(browsing || imported) return;
   const current=positions[cursor];
   if(current.ended || current.dead || !settingsValid()) return;
   const next={...current,last:null,passed:true};
@@ -436,11 +605,13 @@ function pass(){
   record(next);
 }
 function resign(){
+  if(browsing || imported) return;
   const current=positions[cursor];
-  if(current.ended || current.dead || !confirm(t('resignAsk',side(cursor)))) return;
-  record({...current,ended:{reason:'resigned',loser:cursor%2}});
+  if(current.ended || current.dead || !confirm(t('resignAsk',side((positions[cursor].next||1)-1)))) return;
+  record({...current,ended:{reason:'resigned',loser:(current.next||1)-1}});
 }
 function play(event){
+  if(browsing || imported) return;
   if(timed() && !clock){warning='startHint';byId('notice').textContent=t(warning);return}
   if(clock && !clock.paused && !refreshClock()) return;
   const current=positions[cursor];
@@ -448,7 +619,7 @@ function play(event){
   const point=Number(event.target.dataset.point);
   if(!Number.isInteger(point)||point<0||point>=size*size) return;
   if(current.dead) return mark(current,point);
-  const next=move(positions[cursor],positions[cursor-1],point,cursor%2+1);
+  const next=move(positions[cursor],positions[cursor-1],point,current.next||1);
   if(next.error){
     warning=next.error;
     byId('notice').textContent=t(warning);
@@ -486,10 +657,13 @@ byId('targets').onclick=play;
 byId('targets').onkeydown=e=>{
   if(['Enter',' '].includes(e.key)){e.preventDefault();play(e)}
 };
-byId('undo').onclick=()=>{cursor--;render()};
-byId('redo').onclick=()=>{cursor++;render()};
+byId('undo').onclick=()=>{if(browsing || imported) seek(cursor-1); else {cursor--;render()}};
+byId('redo').onclick=()=>{if(browsing || imported) seek(cursor+1); else {cursor++;render()}};
 byId('clearBoard').onclick=()=>{
-  if(confirm(t('resetAsk'))){stopTimer();
+  if(confirm(t(original?'discardAll':'resetAsk'))){stopTimer();
+    original=imported=null;
+    byId('fileError').textContent='';
+    browsing=false;
     clock=null;
     positions=[emptyPosition()];
     cursor=0;
