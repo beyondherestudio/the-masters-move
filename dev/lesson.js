@@ -1,4 +1,6 @@
 const words={
+  blackTurn:['ตาเดินของดำ','Black to play','黒番','黑先','흑 차례'],
+  whiteTurn:['ตาเดินของขาว','White to play','白番','白先','백 차례'],
   back:['← กระดานฝึก','← Practice board','← 練習盤','← 练习棋盘','← 연습판'],
   teach:['สอนจับหมาก','Teach captures','石の取り方を教える','教吃子','돌 잡기 가르치기'],
   exam:['ดูผลทดสอบ','Review test','テスト結果','查看测试','시험 결과'],
@@ -71,7 +73,9 @@ function render(){
   el('teach').setAttribute('aria-pressed',String(!exam));
   el('exam').setAttribute('aria-pressed',String(exam));
   el('title').textContent=exam?(test+1)+' / '+Capture.tests.length:(lesson+1)+' / '+Capture.lessons.length;
-  el('turn').textContent=q.pos.next===1?'● '+t('black'):'○ '+t('white');
+  const stone=q.pos.next===1?'black':'white';
+  el('turn').dataset.stone=stone;
+  el('turn').textContent=t(stone+'Turn');
   el('prompt').textContent=t(exam?'testHint':'prompt');
   el('targets').style.display=exam?'none':'';
   el('stones').innerHTML=q.pos.board.map((c,p)=>{

@@ -19,6 +19,24 @@ with sync_playwright() as p:
             page.select_option('#language',code)
             assert page.evaluate('document.body.scrollWidth<=innerWidth')
             assert 'undefined' not in page.inner_text('body')
+        def check_turn(color,label):
+            assert page.inner_text('#turn')==label
+            assert page.get_attribute('#turn','data-stone')==color
+            image=page.locator('#turn').evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
+            assert 'radial-gradient' in image
+            assert ('rgb(89, 92, 93)' if color=='black' else 'rgb(255, 255, 255)') in image
+        white=('white','ตาเดินของขาว')
+        black=('black','ตาเดินของดำ')
+        check_turn(*white)
+        page.tap('#next')
+        check_turn(*black)
+        page.tap('#prev')
+        page.tap('#exam')
+        check_turn(*black)
+        page.tap('#next')
+        check_turn(*white)
+        page.tap('#teach')
+        check_turn(*white)
         baseline=score()
         tap('F2')
         assert page.is_disabled('#train')
