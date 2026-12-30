@@ -56,13 +56,45 @@ with sync_playwright() as p:
             tap(point)
             page.tap('#train')
         final=score()
-        page.tap('#exam')
+        assert final=='9 / 12'
+        assert '8 / 8' in page.inner_text('#lessonScore')
+        page.tap('#findMistakes')
+        def visible_ids():
+            return page.locator('#numbers button').evaluate_all('buttons=>buttons.map(b=>Number(b.dataset.index)+1)')
+        assert visible_ids()==[1,9,12]
+        assert 'H7' in page.inner_text('#guess') and 'F5' in page.inner_text('#demo')
+        assert page.locator('#facts td').all_text_contents()==['3','1','3','1','0','1']
+        page.tap('#next')
+        assert 'D6' in page.inner_text('#guess') and 'H4' in page.inner_text('#demo')
+        assert page.locator('#facts td').all_text_contents()==['3','1','3','1','0','3']
+        initial=page.locator('#stones circle').count()
+        page.tap('#pupilMove')
+        assert page.locator('#stones circle').count()==initial+1
+        page.tap('#answerMove')
+        assert page.locator('#stones circle').count()==initial-2
+        page.tap('#numbers button[data-index="11"]')
+        assert page.get_attribute('#original','aria-pressed')=='true'
+        assert 'G7' in page.inner_text('#guess')
+        assert '8 จาก 8' in page.inner_text('#history')
+        for lang in ('ja','en','zh-Hans','ko','th'):
+            page.select_option('#language',lang)
+            assert page.evaluate('document.body.scrollWidth<=innerWidth')
+            assert 'undefined' not in page.inner_text('body')
+        page.tap('#next')
+        assert 'H7' in page.inner_text('#guess')
+        page.tap('#only')
+        assert len(visible_ids())==12
+        page.tap('#overview button[data-index="8"]')
+        assert 'H4' in page.inner_text('#demo')
         for i in range(12):
             assert page.locator('.hit:visible').count()==0
             page.tap('#next')
         assert score()==final
         page.reload()
         assert score()==final
+        page.tap('#exam')
+        assert '8 จาก 8' in page.inner_text('#history')
+        page.tap('#teach')
         page.tap('#storage')
         with page.expect_download() as download:
             page.tap('#save')

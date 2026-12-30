@@ -14,9 +14,13 @@
 <option value="ko" lang="ko">한국어</option>
 <option value="en" lang="en">English</option>
 </select></div>
-<link rel="stylesheet" href="lesson.css?v=2">
+<link rel="stylesheet" href="lesson.css?v=3">
 <div id="panel">
 <div class="tabs"><button id="teach"></button><button id="exam"></button></div>
+<div id="picker" hidden>
+<div class="filter"><strong id="summaryScore"></strong><label><input type="checkbox" id="only"><span id="wrongOnly"></span></label></div>
+<div id="numbers"></div>
+</div>
 <section><b id="title"></b><span id="turn" role="status" aria-atomic="true"></span></section>
 <div id="prompt"></div>
 <svg id="goban" viewBox="0 0 500 500" data-label="boardLabel" aria-label="กระดานฝึกวางหมาก">
@@ -28,12 +32,20 @@
 </svg>
 <div class="legend"><span id="guess"></span><span id="demo"></span></div>
 <div id="status" role="status"></div>
+<div id="comparison" hidden>
+<div class="row" id="views"><button id="original"></button><button id="pupilMove"></button><button id="answerMove"></button></div>
+<table id="facts"><thead><tr><th id="fact"></th><th id="pupilHead"></th><th id="solutionHead"></th></tr></thead><tbody></tbody></table>
+<small id="history"></small>
+</div>
 <div class="row"><button id="prev">‹</button><button id="train"></button><button id="next">›</button></div>
 </div>
 <aside>
 <h2 id="metric"></h2>
 <div class="stats"><span id="before"></span><span id="after"></span></div>
 <p id="scope"></p>
+<div id="lessonScore"></div>
+<button id="findMistakes"></button>
+<div id="overview" hidden><table><thead><tr><th id="number"></th><th id="pupilLabel"></th><th id="answerLabel"></th><th id="verdict"></th></tr></thead><tbody></tbody></table></div>
 <div class="row"><button id="undo"></button><button id="reset"></button></div>
 <details><summary id="storage"></summary>
 <p id="help"></p>
@@ -42,11 +54,12 @@
 </details>
 <small id="saved" role="status"></small>
 </aside>
-<footer>Every move begins with a lesson. · v0.2.0-dev.2</footer>
+<footer>Every move begins with a lesson. · v0.2.0-dev.3</footer>
 </main>
 <script src="../rules.js?v=0.1.0"></script>
 <script src="../locales.js?v=0.1.0"></script>
 <script src="apprentice.js?v=1"></script>
 <script src="capture.js?v=1"></script>
-<script src="lesson.js?v=2"></script>
+<script src="review.js?v=1"></script>
+<script src="lesson.js?v=3"></script>
 </html>
