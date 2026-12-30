@@ -93,7 +93,15 @@ const messages = {
     "large": "ไฟล์ต้องไม่เกิน 2 MB",
     "badFile": "ไฟล์ SGF ไม่ถูกต้องหรือยังไม่รองรับรูปแบบนี้",
     "badMove": "ตาที่ {0} ผิดกติกา เปิดไฟล์ไม่ได้",
-    "badSize": "รองรับไฟล์ SGF กระดาน 9, 13 และ 19 เส้น"
+    "badSize": "รองรับไฟล์ SGF กระดาน 9, 13 และ 19 เส้น",
+    "match": "คู่เล่น",
+    "local": "เล่นเองทั้งสองสี",
+    "humanBlack": "ถือดำ พบ AI",
+    "humanWhite": "ถือขาว พบ AI",
+    "watch": "AI พบ AI",
+    "begin": "เริ่มเกม",
+    "thinking": "AI กำลังคิด · {0}",
+    "aiHint": "คู่ซ้อมพื้นฐาน · เมื่อผ่านทั้งคู่ ให้ตรวจหมากเป็นตายเอง"
   },
   "ja": {
     "language": "言語",
@@ -189,7 +197,15 @@ const messages = {
     "large": "2 MB 以下のファイルを選んでください。",
     "badFile": "SGFが無効か、未対応の形式です。",
     "badMove": "{0}手目が反則のため開けません。",
-    "badSize": "9路盤・13路盤・19路盤のSGFに対応しています。"
+    "badSize": "9路盤・13路盤・19路盤のSGFに対応しています。",
+    "match": "対局相手",
+    "local": "交互に打つ",
+    "humanBlack": "黒でAIと対局",
+    "humanWhite": "白でAIと対局",
+    "watch": "AI 同士",
+    "begin": "対局開始",
+    "thinking": "AI 思考中 · {0}",
+    "aiHint": "練習用AI · 双方のパス後に死活を確認してください"
   },
   "zh-Hans": {
     "language": "语言",
@@ -285,7 +301,15 @@ const messages = {
     "large": "文件不能超过 2 MB",
     "badFile": "SGF 无效或格式不受支持。",
     "badMove": "第 {0} 手不合法，无法打开。",
-    "badSize": "支持 9 路、13 路和 19 路棋盘的 SGF。"
+    "badSize": "支持 9 路、13 路和 19 路棋盘的 SGF。",
+    "match": "对局模式",
+    "local": "双人同屏",
+    "humanBlack": "执黑对 AI",
+    "humanWhite": "执白对 AI",
+    "watch": "AI 对 AI",
+    "begin": "开始对局",
+    "thinking": "AI 思考中 · {0}",
+    "aiHint": "基础 AI · 双方停一手后请手动确认死活"
   },
   "ko": {
     "language": "언어",
@@ -381,7 +405,15 @@ const messages = {
     "large": "2 MB 이하의 파일을 선택하세요.",
     "badFile": "잘못되었거나 지원하지 않는 SGF입니다.",
     "badMove": "{0}수가 규칙에 어긋나 열 수 없습니다.",
-    "badSize": "9줄, 13줄, 19줄 바둑판의 SGF를 지원합니다."
+    "badSize": "9줄, 13줄, 19줄 바둑판의 SGF를 지원합니다.",
+    "match": "대국 방식",
+    "local": "한 기기로 두기",
+    "humanBlack": "흑으로 AI와 대국",
+    "humanWhite": "백으로 AI와 대국",
+    "watch": "AI 대 AI",
+    "begin": "대국 시작",
+    "thinking": "AI 생각 중 · {0}",
+    "aiHint": "기초 AI · 양쪽이 모두 한 수 쉬면 사활을 확인하세요"
   },
   "en": {
     "language": "Language",
@@ -477,6 +509,14 @@ const messages = {
     "large": "Choose a file up to 2 MB.",
     "badFile": "Invalid or unsupported SGF file.",
     "badMove": "Cannot open file. Move {0} is illegal.",
-    "badSize": "Supported SGF board sizes are 9, 13 and 19."
+    "badSize": "Supported SGF board sizes are 9, 13 and 19.",
+    "match": "Players",
+    "local": "Local play",
+    "humanBlack": "Black vs AI",
+    "humanWhite": "White vs AI",
+    "watch": "AI vs AI",
+    "begin": "Start game",
+    "thinking": "AI thinking · {0}",
+    "aiHint": "Basic AI · Review dead stones after both sides pass"
   }
 };
