@@ -42,7 +42,7 @@ with sync_playwright() as p:
         assert page.locator('#stones g').count()==2
         load(copy)
         assert page.locator('#stones g').count()==3
-        for bad in [b'(;SZ[19])',b'(;SZ[9];B[aa];W[aa])',b'not sgf']:
+        for bad in [b'(;SZ[17])',b'(;SZ[9];B[aa];W[aa])',b'not sgf']:
             load(bad)
             assert page.inner_text('#fileError') and save()==copy
         sample=br'(;SZ[9]RU[Chinese]KM[7.5]HA[2]AB[cc][gg];W[aa](;B[bb]C[x\]y])(;B[dd]))'
@@ -58,5 +58,30 @@ with sync_playwright() as p:
         assert b';W[ee]' in edited and b'B[dd]' not in edited
         load(edited)
         assert page.locator('#stones g').count()==5
+        # Replay beyond move 86, check a capture at the bottom-right corner.
+        moves=''.join(';'+'BW'[i%2]+'['+chr(97+2*(i%9))+chr(97+2*(i//9))+']' for i in range(90))
+        full=('(;FF[4]SZ[19]'+moves+')').encode()
+        load(full)
+        assert page.locator('.hit').count()==361
+        assert page.locator('#grid circle').count()==9
+        go(86)
+        assert page.locator('#stones g').count()==86
+        page.click('#fork')
+        play('T19')
+        branch=save()
+        assert b'SZ[19]' in branch and branch.endswith(b';B[ss])')
+        page.click('#restore')
+        assert save()==full
+        load(branch)
+        assert page.locator('#stones g').count()==87
+        load(b'(;FF[4];B[rs];W[ss];B[sr];W[tt])')
+        assert page.locator('#stones g').count()==2
+        assert page.input_value('#moveNumber')=='4'
+        load(b'(;SZ[9];B[ss])')
+        assert page.inner_text('#fileError') and page.locator('.hit').count()==361
+        load(b'(;SZ[13]AB[ll:mm];W[aa])')
+        assert page.locator('.hit').count()==169 and page.locator('#stones g').count()==5
+        page.click('#clearBoard')
+        assert page.locator('.hit').count()==81
         assert not errors,errors
     browser.close()

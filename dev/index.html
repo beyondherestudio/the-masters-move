@@ -110,12 +110,12 @@ button,th,td,#clocks div{min-width:0;overflow-wrap:anywhere}
 <div id="clock0">● <span data-t="black">ดำ</span> <b id="time0"></b><small id="phase0"></small></div>
 <div id="clock1">○ <span data-t="white">ขาว</span> <b id="time1"></b><small id="phase1"></small></div>
 </div>
-<section><span data-t="board">กระดาน 9 เส้น</span><output id="turn"></output></section>
+<section><span id="boardName" data-t="board">กระดาน 9 เส้น</span><output id="turn"></output></section>
 <div id="tools" hidden>
 <div style="display:flex;gap:8px"><button id="deadMode" data-t="dead">× หมากตาย</button><button id="sekiMode" data-t="seki">○ เซกิ (Seki)</button></div>
 <small id="sekiHint"></small>
 </div>
-<svg viewBox="0 0 500 500" data-label="boardLabel" aria-label="กระดานฝึกวางหมาก">
+<svg id="goban" viewBox="0 0 500 500" data-label="boardLabel" aria-label="กระดานฝึกวางหมาก">
 <defs>
 <radialGradient id="black" cx=".34" cy=".23" r=".8"><stop stop-color="#595c5d"/><stop offset=".62" stop-color="#19191a"/><stop offset="1" stop-color="#070805"/></radialGradient>
 <radialGradient id="white" cx=".34" cy=".23" r=".8"><stop stop-color="white"/><stop offset=".7" stop-color="#fffdf4"/><stop offset="1" stop-color="#c6c4ba"/></radialGradient>
@@ -153,13 +153,14 @@ button,th,td,#clocks div{min-width:0;overflow-wrap:anywhere}
 <small id="fileInfo" role="status"></small>
 <small id="comment"></small>
 <small id="fileError" role="alert"></small>
-<footer>Every move begins with a lesson.　·　v0.0.6-dev.2</footer>
+<footer>Every move begins with a lesson.　·　v0.0.7-dev.1</footer>
 </main>
 <script src="clock.js?v=0.0.4"></script>
-<script src="locales.js?v=0.0.6-dev.2"></script>
-<script src="sgf.js?v=0.0.6-dev.2"></script>
+<script src="locales.js?v=0.0.7-dev.1"></script>
+<script src="sgf.js?v=0.0.7-dev.1"></script>
 <script>
-const size = 9, step = 400/(size-1);
+let size=9;
+const step=50;
 const coord = i => 50+i*step;
 const byId = id => document.getElementById(id);
 const language=byId('language');
@@ -175,6 +176,7 @@ if(typeof location!=='undefined'){
   if(Object.hasOwn(messages,code)) locale=code;
 }
 function t(key,...args){
+  if(key==="board") args=[size];
   return messages[locale][key].replace(/\{(\d+)\}/g,(_,i)=>args[i]);
 }
 function translate(){
@@ -199,7 +201,7 @@ language.onchange=()=>{
   translate();
 };
 const letters = 'ABCDEFGHJKLMNOPQRST';
-function neighbors(p){
+function neighbors(p,size){
   const result=[];
   if(p%size>0) result.push(p-1);
   if(p%size<size-1) result.push(p+1);
@@ -211,7 +213,7 @@ function neighbors(p){
 function groupAt(board,start){
   const stones=new Set([start]), liberties=new Set();
   for(const p of stones){
-    for(const q of neighbors(p)){
+    for(const q of neighbors(p,Math.sqrt(board.length))){
       if(!board[q]) liberties.add(q);
       else if(board[q]===board[start]) stones.add(q);
     }
@@ -219,8 +221,8 @@ function groupAt(board,start){
   return {stones,liberties};
 }
 
-function emptyPosition(){
-  return {board:Array(size*size).fill(0),captures:[0,0,0],last:null};
+function emptyPosition(width=size){
+  return {board:Array(width*width).fill(0),captures:[0,0,0],last:null};
 }
 
 // Resolve enemy captures before checking the new group's liberties.
@@ -228,7 +230,7 @@ function move(current,previous,point,color){
   if(current.board[point]) return {error:'occupied'};
   const board=current.board.slice(), captures=current.captures.slice();
   board[point]=color;
-  for(const q of neighbors(point)){
+  for(const q of neighbors(point,Math.sqrt(board.length))){
     if(board[q]!==3-color) continue;
     const group=groupAt(board,q);
     if(group.liberties.size===0){
@@ -259,7 +261,7 @@ function score(position,rule,komi){
     const region=new Set([p]), borders=new Set();
     let touchesSeki=false;
     for(const q of region){
-      for(const n of neighbors(q)){
+      for(const n of neighbors(q,Math.sqrt(board.length))){
         if(board[n]){
           borders.add(board[n]);
           if(rule==='jp' && seki.has(n)) touchesSeki=true;
@@ -340,15 +342,24 @@ function drawScore(position){
   byId('result').textContent=t(final?'final':'estimate')+' · '+result;
 }
 
+function setSize(width){
+  if(width===size) return;
+  size=width;
+  drawBoard();
+}
 function drawBoard(){
+  const edge=coord(size-1), extent=edge+50;
+  byId('goban').setAttribute?.('viewBox',`0 0 ${extent} ${extent}`);
+  const mid=(size-1)/2, offset=size===9?2:3;
+  const stars=size===19?[offset,mid,size-1-offset]:[offset,size-1-offset];
   let grid='', targets='';
   for(let i=0;i<size;i++){
     const x=coord(i);
-    grid += `<path d="M50 ${x}H450 M${x} 50V450" stroke="#563211" stroke-width="1.4"/>
-    <g font-size="16" text-anchor="middle" fill="#57361b"><text x="${x}" y="27">${letters[i]}</text><text x="20" y="${x+5}">${i+1}</text></g>`;
+    grid += `<path d="M50 ${x}H${edge} M${x} 50V${edge}" stroke="#563211" stroke-width="1.4"/>
+    <g font-size="${size===9?16:size===13?20:25}" text-anchor="middle" fill="#57361b"><text x="${x}" y="27">${letters[i]}</text><text x="20" y="${x+(size===19?8:5)}">${i+1}</text></g>`;
     for(let j=0;j<size;j++){
       const y=coord(j), name=letters[i]+(j+1);
-      if(([2,6].includes(i)&&[2,6].includes(j))||(i===4&&j===4))
+      if((stars.includes(i)&&stars.includes(j))||(i===mid&&j===mid))
         grid+=`<circle cx="${x}" cy="${y}" r="4" fill="#46260e"/>`;
       targets+=`<rect class="hit" tabindex="0" role="button" aria-label="${name}" x="${x-step/2}" y="${y-step/2}" width="${step}" height="${step}" data-point="${i+j*size}"/>`;
     }
@@ -447,6 +458,7 @@ function showRecord(){
   }
 }
 function loadLine(list,at,source,r,k){
+  setSize(Math.sqrt(list[0].board.length));
   stopTimer();
   clock=null;
   mode.value='none';
@@ -474,7 +486,7 @@ byId('file').onchange=async e=>{
     loadLine(data.list,data.list.length-1,{...data,file},data.rule,data.komi);
   }catch(err){
     const [key,n]=err.message.split(' ');
-    byId('fileError').textContent=t(['large','badMove','onlyNine'].includes(key)?key:'badFile',n);
+    byId('fileError').textContent=t(['large','badMove','badSize'].includes(key)?key:'badFile',n);
   }finally{loading=false;showRecord()}
 };
 byId('saveFile').onclick=()=>{
@@ -570,6 +582,7 @@ function render(keepWarning=false){
   byId('clearBoard').disabled=!cursor && !clock;
   byId('redo').disabled=!!clock || cursor===positions.length-1;
   renderJump();
+  byId("boardName").textContent=t("board");
   showRecord();
 }
 function side(turn){
@@ -665,6 +678,7 @@ byId('clearBoard').onclick=()=>{
     byId('fileError').textContent='';
     browsing=false;
     clock=null;
+    setSize(9);
     positions=[emptyPosition()];
     cursor=0;
     byId('setup').hidden=!timed();

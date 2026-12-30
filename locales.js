@@ -20,7 +20,7 @@ const messages = {
     "start": "เริ่มจับเวลา",
     "black": "ดำ",
     "white": "ขาว",
-    "board": "กระดาน 9 เส้น",
+    "board": "กระดาน {0} เส้น",
     "dead": "× หมากตาย",
     "seki": "○ เซกิ (Seki)",
     "boardLabel": "กระดานฝึกวางหมาก",
@@ -91,9 +91,9 @@ const messages = {
     "discardAll": "ปิดทั้งต้นฉบับและสำเนาแล้วเริ่มเกมใหม่ไหม",
     "replace": "เปิดไฟล์ใหม่แทนเกมปัจจุบันไหม ข้อมูลที่ยังไม่ได้บันทึกจะหายไป",
     "large": "ไฟล์ต้องไม่เกิน 2 MB",
-    "onlyNine": "ตอนนี้เปิดได้เฉพาะ SGF กระดาน 9 เส้น",
     "badFile": "ไฟล์ SGF ไม่ถูกต้องหรือยังไม่รองรับรูปแบบนี้",
-    "badMove": "ตาที่ {0} ผิดกติกา เปิดไฟล์ไม่ได้"
+    "badMove": "ตาที่ {0} ผิดกติกา เปิดไฟล์ไม่ได้",
+    "badSize": "รองรับไฟล์ SGF กระดาน 9, 13 และ 19 เส้น"
   },
   "ja": {
     "language": "言語",
@@ -116,7 +116,7 @@ const messages = {
     "start": "対局開始",
     "black": "黒",
     "white": "白",
-    "board": "9路盤",
+    "board": "{0}路盤",
     "dead": "× 死に石",
     "seki": "○ セキ",
     "boardLabel": "練習用の碁盤",
@@ -187,9 +187,9 @@ const messages = {
     "discardAll": "原本とコピーを閉じて新しく始めますか？",
     "replace": "現在の対局を閉じて開きますか？未保存の内容は失われます。",
     "large": "2 MB 以下のファイルを選んでください。",
-    "onlyNine": "現在は9路盤のSGFのみ対応しています。",
     "badFile": "SGFが無効か、未対応の形式です。",
-    "badMove": "{0}手目が反則のため開けません。"
+    "badMove": "{0}手目が反則のため開けません。",
+    "badSize": "9路盤・13路盤・19路盤のSGFに対応しています。"
   },
   "zh-Hans": {
     "language": "语言",
@@ -212,7 +212,7 @@ const messages = {
     "start": "开始计时",
     "black": "黑",
     "white": "白",
-    "board": "九路棋盘",
+    "board": "{0}路棋盘",
     "dead": "× 死子",
     "seki": "○ 双活",
     "boardLabel": "围棋练习棋盘",
@@ -283,9 +283,9 @@ const messages = {
     "discardAll": "关闭原谱和副本并重新开始？",
     "replace": "替换当前对局？未保存的内容将丢失。",
     "large": "文件不能超过 2 MB",
-    "onlyNine": "目前仅支持九路棋盘的 SGF。",
     "badFile": "SGF 无效或格式不受支持。",
-    "badMove": "第 {0} 手不合法，无法打开。"
+    "badMove": "第 {0} 手不合法，无法打开。",
+    "badSize": "支持 9 路、13 路和 19 路棋盘的 SGF。"
   },
   "ko": {
     "language": "언어",
@@ -308,7 +308,7 @@ const messages = {
     "start": "대국 시작",
     "black": "흑",
     "white": "백",
-    "board": "9줄 바둑판",
+    "board": "{0}줄 바둑판",
     "dead": "× 사석",
     "seki": "○ 빅",
     "boardLabel": "바둑 연습판",
@@ -379,9 +379,9 @@ const messages = {
     "discardAll": "원본과 사본을 닫고 새로 시작할까요?",
     "replace": "현재 대국을 교체할까요? 저장하지 않은 내용은 사라집니다.",
     "large": "2 MB 이하의 파일을 선택하세요.",
-    "onlyNine": "현재 9줄 바둑판 SGF만 지원합니다.",
     "badFile": "잘못되었거나 지원하지 않는 SGF입니다.",
-    "badMove": "{0}수가 규칙에 어긋나 열 수 없습니다."
+    "badMove": "{0}수가 규칙에 어긋나 열 수 없습니다.",
+    "badSize": "9줄, 13줄, 19줄 바둑판의 SGF를 지원합니다."
   },
   "en": {
     "language": "Language",
@@ -404,7 +404,7 @@ const messages = {
     "start": "Start clock",
     "black": "Black",
     "white": "White",
-    "board": "9×9 board",
+    "board": "{0}-line board",
     "dead": "× Dead stones",
     "seki": "○ Seki",
     "boardLabel": "Go practice board",
@@ -475,8 +475,8 @@ const messages = {
     "discardAll": "Close both the original and the copy and start over?",
     "replace": "Replace the current game? Unsaved changes will be lost.",
     "large": "Choose a file up to 2 MB.",
-    "onlyNine": "Only 9-line SGF files are supported for now.",
     "badFile": "Invalid or unsupported SGF file.",
-    "badMove": "Cannot open file. Move {0} is illegal."
+    "badMove": "Cannot open file. Move {0} is illegal.",
+    "badSize": "Supported SGF board sizes are 9, 13 and 19."
   }
 };

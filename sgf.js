@@ -47,23 +47,25 @@ function readSGF(text){
   if(peek()) fail();
   const root=line[0];
   if(root.GM && root.GM[0]!=='1') fail();
-  if(root.SZ?.[0]!=='9') throw Error('onlyNine');
+  // FF[4] defaults to 19 when SZ is absent. Validate before replacing the live game.
+  const width=Number(root.SZ?.[0]??19);
+  if(![9,13,19].includes(width)) throw Error('badSize');
   const rules=root.RU?.[0]||'Japanese';
   const rule=/chinese|china|中国|中國/i.test(rules)?'cn':'jp';
   const komi=Number(root.KM?.[0]??0);
   if(!Number.isFinite(komi) || Math.abs(komi)>1000) fail();
   function point(s){
-    if(!/^[a-i]{2}$/.test(s)) fail();
-    return s.charCodeAt(0)-97+9*(s.charCodeAt(1)-97);
+    if(!/^[a-s]{2}$/.test(s) || s.charCodeAt(0)-97>=width || s.charCodeAt(1)-97>=width) fail();
+    return s.charCodeAt(0)-97+width*(s.charCodeAt(1)-97);
   }
-  const initial=emptyPosition(), list=[initial];
+  const initial=emptyPosition(width), list=[initial];
   for(const key of ['AB','AW','AE']){
     for(const s of root[key]||[]){
       const parts=s.split(':');
       if(parts.length>2) fail();
       const a=point(parts[0]),b=point(parts[1]??parts[0]);
-      if(a>b || a%9>b%9) fail();
-      for(let r=a;r<=b;r+=9) for(let p=r;p<=r+b%9-a%9;p++){
+      if(a>b || a%width>b%width) fail();
+      for(let r=a;r<=b;r+=width) for(let p=r;p<=r+b%width-a%width;p++){
         if(initial.board[p]) fail();
         initial.board[p]=key==='AB'?1:key==='AW'?2:0;
       }
@@ -88,9 +90,10 @@ function readSGF(text){
 }
 
 function writeSGF(list,rule,komi){
-  const xy=p=>String.fromCharCode(97+p%9,97+Math.floor(p/9));
+  const width=Math.sqrt(list[0].board.length);
+  const xy=p=>String.fromCharCode(97+p%width,97+Math.floor(p/width));
   const first=list[0], end=list.at(-1);
-  let out='(;GM[1]FF[4]CA[UTF-8]SZ[9]RU['+(rule==='cn'?'Chinese':'Japanese')+']KM['+komi+']';
+  let out='(;GM[1]FF[4]CA[UTF-8]SZ['+width+']RU['+(rule==='cn'?'Chinese':'Japanese')+']KM['+komi+']';
   for(const color of [1,2]){
     const setup=first.board.map((c,p)=>c===color?'['+xy(p)+']':'').join('');
     if(setup) out+=(color===1?'AB':'AW')+setup;
