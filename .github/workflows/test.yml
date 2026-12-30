@@ -18,3 +18,4 @@ jobs:
           node test.mjs
           python test_board.py
           python test_jump.py
+          python test_sgf.py
